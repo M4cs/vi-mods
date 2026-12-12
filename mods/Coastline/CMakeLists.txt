@@ -1,0 +1,6 @@
+add_library(Coastline SHARED "${PROJECT_BINARY_DIR}/runtime.cpp" plugin.cpp hud.cpp)
+target_compile_definitions(Coastline PRIVATE VISE_BUILDING_CORE_DLL VISE_CORE_HAS_DX12_OVERLAY=1 NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(Coastline PRIVATE vise::dx12_overlay vise::luau_host_api)
+target_include_directories(Coastline PRIVATE "${PROJECT_BINARY_DIR}")
+target_compile_options(Coastline PRIVATE /permissive- /Gy)
+target_link_options(Coastline PRIVATE /INCREMENTAL:NO /OPT:REF /OPT:ICF)

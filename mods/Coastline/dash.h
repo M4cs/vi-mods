@@ -1,0 +1,115 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <string_view>
+namespace coast {
+using U=uint64_t;
+enum Face { Hidden=-1, Auto, Modern, Sport, Classic, Retro, Utility, Moto };
+inline const char* names[]={"Automatic","Modern","Sport","Classic","Retro","Utility","Motorcycle"};
+struct Car { U id; std::string_view model,group; };
+inline constexpr Car cars[]={
+#include "models.inc"
+};
+inline bool in(std::string_view s,std::string_view items) {
+    while (!items.empty()) {
+        auto stop=items.find(' ');
+        if(items.substr(0,stop)==s)return true;
+        if(stop==items.npos)break;
+        items.remove_prefix(stop+1);
+    }
+    return false;
+}
+inline Face identify(U id,bool bike,bool road) {
+    for(auto car:cars) if(car.id==id){
+        const auto m=car.model,g=car.group;
+        if(in(g,"boats helicopters planes bicycles trailers trains")||in(m,"polmav coastguard lazer valkyrie"))return Hidden;
+        if(g=="motorcycles")return Moto;
+        // Era is attached to model variants, not the calendar date in a save.
+        if(in(m,"buccaneer chino deviant dominator7 dominatorclassic gauntlet5 hermes hustler impaler5 manana phoenix picador slamvan stallion stanier55 tulip vamos emperor yosemite walton reclaimerclassic riataclassic coquette2 mambagt bfinjection4 youga2 journey"))return Classic;
+        if(in(m,"blista2 cheetah2 cometretro infernus2 sentinelclassic2 transgressor ruiner tulip2 impaler6 futo penumbraff primo willard stanier rancher rebel hellion meritlx"))return Retro;
+        if(in(g,"super sports muscle sports_classics")||in(m,"toros reblagts"))return Sport;
+        if(in(g,"pickups offroad emergency commercial industrial service utility vans military variants")||in(m,"mesa granger patriot3"))return Utility;
+        return Modern;
+    }
+    return bike?Moto:road?Modern:Hidden;
+}
+constexpr int unknown=-2;
+inline int selectedGear(int engaged,int first,int reverse,int count){
+    if(count<1||count>18||first<0||first>=count||engaged<0||engaged>=count)return unknown;
+    if(engaged==reverse && reverse<first)return -1;
+    return engaged<first ? 0 : engaged-first+1;
+}
+struct Sample {
+    U time=0,model=0,ride=0;
+    Face face=Hidden;
+    float speed=0,forward=0,rpm=-1,limit=0,health=-1,fuel=-1;
+    int gear=unknown;
+    bool popped=false,slip=false,phone=false,queue=false,cinema=false;
+};
+inline int velocity(float mps,bool km){return int(std::lround(mps*(km?3.6:2.236936292))); }
+inline float tank(float available,float capacity){
+    return capacity>0 && std::isfinite(capacity) && available>=0 && available<=capacity*1.02f ?
+        std::min(1.f,available/capacity):-1;
+}
+enum Lamp { Engine=1, Gas=2, Pressure=4, Traction=8 };
+inline int lamps(const Sample& s,int reserve){
+    return ((s.health>=0 && s.health<=.5f)?Engine:0) |
+           ((s.fuel>=0 && s.fuel<=reserve*.01f+1e-6f)?Gas:0) |
+           (s.popped?Pressure:0)|(s.slip?Traction:0);
+}
+struct Grip {
+    std::array<float,19> rolling{};
+    int gear=unknown;
+    U since=0, excess=0, flash=0;
+    bool update(const Sample& s,bool burnout,bool grounded){
+        if(gear!=s.gear){gear=s.gear;since=s.time;excess=0;}
+        bool spinning=false;
+        if(grounded && gear>0 && gear<int(rolling.size()) && s.time-since>=430 && s.rpm>1150){
+            auto& normal=rolling[gear];
+            float mps=s.speed;
+            if(normal>0 && s.rpm>std::max(2400.f,normal*mps*1.28f+280.f))spinning=true;
+            else if(mps>6 && s.rpm>1450 && std::abs(s.forward)>.9f*mps){
+                float ratio=s.rpm/mps;
+                if(normal==0 || (ratio>normal*.7f && ratio<normal*1.12f))
+                    normal=normal==0?ratio:normal*.92f+.08f*ratio;
+            }
+        }
+        if(!spinning)excess=0;
+        else if(!excess)excess=s.time;
+        if(burnout || (excess && s.time-excess>=115))flash=s.time+350;
+        return s.time<flash;
+    }
+};
+struct Settings {
+    int enabled=1,style=Auto,km=0,corner=0,size=100,opacity=100,hide=1,reserve=10,key=3,offsetX=0,offsetY=0,backdrop=30;
+};
+struct Placement {float x,y;};
+inline Placement placement(const Settings& opt,float w,float h,float scale){
+    float k=scale*opt.size*.01f;
+    float x=opt.corner>=2?30*scale:w-30*scale-216*k;
+    float y=opt.corner&1?24*scale:h-24*scale-118*k;
+    return {std::clamp(x+opt.offsetX*scale,0.f,std::max(0.f,w-216*k)),
+            std::clamp(y+opt.offsetY*scale,0.f,std::max(0.f,h-118*k))};
+}
+struct PauseClock {
+    int stamp=0;
+    U changed=0;
+    bool paused(int value,U now){
+        if(!changed||stamp!=value){changed=now;stamp=value;}
+        return now-changed>165;
+    }
+};
+struct Visibility {
+    U resume=0;
+    bool visible(const Sample& s,const Settings& opt,U now){
+        if(s.phone||s.queue)resume=now+850;
+        return opt.enabled && s.face!=Hidden && !s.cinema && now>=s.time && now-s.time<450 &&
+            (!opt.hide || now>=resume);
+    }
+};
+void fonts();
+void paint(const Sample&,const Settings&,float x,float y,float scale,float alpha,int lights,double seconds);
+void menu(const Settings&,int row,float x,float y,float scale,bool demo,bool saved,const char* status);
+}
