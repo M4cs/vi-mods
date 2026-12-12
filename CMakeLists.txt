@@ -21,6 +21,7 @@ execute_process(COMMAND "${Python3_EXECUTABLE}" "${host}/prepare.py" "${PROJECT_
 set(VISE_BUILD_CORE ON CACHE BOOL "" FORCE)
 set(FETCHCONTENT_SOURCE_DIR_VISE_IMGUI "${PROJECT_SOURCE_DIR}/third_party/imgui")
 add_subdirectory(third_party/vise runtime EXCLUDE_FROM_ALL)
+target_include_directories(vise_dx12_overlay PRIVATE "${host}")
 get_target_property(overlay_src vise_dx12_overlay SOURCES)
 list(REMOVE_ITEM overlay_src src/dx12_imgui_overlay.cpp)
 list(APPEND overlay_src "${PROJECT_BINARY_DIR}/overlay.cpp")

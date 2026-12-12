@@ -13,7 +13,8 @@ static U id(std::string_view name){
 }
 static bool routeSet=true,mission=true,renderRoute=true;
 static int fakePoints=0;
-static bool atWheel=true,alert=false,phoneUp=false;
+static bool atWheel=true,alert=false,phoneUp=false,typing=false;
+static int phoneMode=0;
 static vise_status_t fake(void* key,vise::core::NativeCallContext& ctx)noexcept{
     ctx.return_count=4; // Match the live bridge, including the high half of entity handles.
     auto vec=[&](float x,float y,float z=0){
@@ -53,6 +54,8 @@ static vise_status_t fake(void* key,vise::core::NativeCallContext& ctx)noexcept{
         case VEHICLE::IS_VEHICLE_IN_BURNOUT:ctx.set_return_i32(1);break;
         case HUD::_IS_UI_MESSAGE_QUEUE_EMPTY:ctx.set_return_i32(!alert);break;
         case MOBILE::_IS_PED_MOBILE_PHONE_ACTIVE:ctx.set_return_i32(phoneUp);break;
+        case MOBILE::_GET_PLAYER_MOBILE_PHONE_MODE:ctx.set_return_i32(phoneMode);break;
+        case PED::IS_PED_RUNNING_MOBILE_PHONE_TASK:ctx.set_return_i32(typing&&ctx.arg_u64(2));break;
         default:ctx.set_return_i32(0);
     }
     return VISE_OK;
@@ -62,7 +65,7 @@ static void check(const wchar_t* exe){
     auto profile=parse_profile_json(profileJSON);
     auto db=parse_native_map_json(nativeJSON);
     REQUIRE(profile.error==ProfileError::none);
-    REQUIRE(db.error==NativeMapError::none && db.entries.size()==33);
+    REQUIRE(db.error==NativeMapError::none && db.entries.size()==34);
     XINPUT_GAMEPAD p{};
     p.wButtons=XINPUT_GAMEPAD_A|XINPUT_GAMEPAD_DPAD_LEFT;
     REQUIRE(decode(p)==(Accept|Left));
@@ -106,7 +109,7 @@ static void check(const wchar_t* exe){
         REQUIRE(ctx.ok && ctx.rva(script_context_locate_step).has_value());
         configure(GetModuleHandle(nullptr),base);REQUIRE(transmission);
         transmission=false;
-        puts("Profile, script context, script tick, gearbox checks and 33/33 native identities matched.");
+        puts("Profile, script context, script tick, gearbox checks and 34/34 native identities matched.");
     }
     NativeRegistry reg;
     for(auto& e:db.entries)REQUIRE(reg.register_native(e.hash,fake,(void*)e.hash,e.name)==VISE_OK);
@@ -167,10 +170,19 @@ static void check(const wchar_t* exe){
     cfg={};
     Visibility show;
     auto visible=[&](){core.dispatch(.02);return show.visible(latest,cfg,latest.time);};
-    REQUIRE(visible());alert=true;REQUIRE(!visible());alert=false;
-    REQUIRE(!visible());REQUIRE(show.visible(latest,cfg,latest.time+900)==false);
-    latest.time+=900; REQUIRE(show.visible(latest,cfg,latest.time));
-    phoneUp=true;REQUIRE(!visible());cfg.hide=0;REQUIRE(visible());
+    REQUIRE(visible());alert=true;core.dispatch(.02);alert=false;
+    REQUIRE(!visible()); // queue pulse between frames
+    REQUIRE(!show.visible(latest,cfg,latest.time+2400)); // stale telemetry
+    auto fresh=[&](U when){auto copy=latest;copy.time=when;return show.visible(copy,cfg,when);};
+    REQUIRE(!fresh(latest.quietUntil-1)&&fresh(latest.quietUntil));
+    alerts={};phoneUp=true;REQUIRE(!visible());phoneUp=false;
+    REQUIRE(!visible()&&!fresh(latest.time+1500)&&fresh(latest.time+3000));
+    alerts={};typing=true;REQUIRE(!visible()&&latest.phone);
+    typing=false;REQUIRE(!visible());alerts={};REQUIRE(visible());
+    phoneMode=2;REQUIRE(!visible());REQUIRE(fresh(latest.time+3200));
+    cfg.hide=0;REQUIRE(visible());
+    REQUIRE(show.visible(latest,cfg,latest.time,latest.time+5000));
+    puts("Phone task, typing, mode switch, missed queue pulse, hang-up and auto-hide override passed.");
     atWheel=false;REQUIRE(!visible() && latest.face==Hidden);
     plugin.stop();
     Sample s{};

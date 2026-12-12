@@ -4,3 +4,7 @@ target_link_libraries(Coastline PRIVATE vise::dx12_overlay vise::luau_host_api)
 target_include_directories(Coastline PRIVATE "${PROJECT_BINARY_DIR}")
 target_compile_options(Coastline PRIVATE /permissive- /Gy)
 target_link_options(Coastline PRIVATE /INCREMENTAL:NO /OPT:REF /OPT:ICF)
+
+add_executable(CheckBanner check_banner.cpp)
+target_link_libraries(CheckBanner PRIVATE gdiplus)
+add_test(NAME NotificationBanner COMMAND CheckBanner)

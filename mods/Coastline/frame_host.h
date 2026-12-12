@@ -1,4 +1,5 @@
 #pragma once
+#include "corner_readback.h"
 // V1 frame callback. Do not share C++ objects or the ImGui context between DLLs.
 namespace scooter_host {
 using Canvas = bool (*)(void*,const unsigned char*,unsigned);

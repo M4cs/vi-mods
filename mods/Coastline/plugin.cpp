@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <cstdio>
 #include "navigation_host.h"
+#include "banner.h"
 extern "C" __declspec(dllexport) unsigned CoastlineFrameHostV1(){return 1;}
 namespace coast {
 using namespace vise::natives;
@@ -20,6 +21,7 @@ static Settings opt;
 static std::mutex guard;
 static Sample latest;
 static Grip grip;
+static Alerts alerts;
 static Handle current;
 static U serial;
 struct Option { const wchar_t* name; int Settings::*field; int lo, hi, step=1; };
@@ -104,9 +106,12 @@ static Sample sample(){
     static PauseClock clock;
     auto timer=game.try_call<int>(MISC::GET_GAME_TIMER);
     s.cinema=game.call<bool>(ANIMSCENE::_IS_CUTSCENE_PLAYING)||(timer&&clock.paused(*timer,s.time));
-    s.phone=game.call<bool>(PED::IS_PED_RUNNING_MOBILE_PHONE_TASK,ped,false)||
+    // Include phone interactions in the additional task category on Scarlett.
+    s.phone=game.call<bool>(PED::IS_PED_RUNNING_MOBILE_PHONE_TASK,ped,true)||
             game.call<bool>(MOBILE::_IS_PED_MOBILE_PHONE_ACTIVE,ped);
     s.queue=!game.try_call<bool>(HUD::_IS_UI_MESSAGE_QUEUE_EMPTY).value_or(true);
+    auto mode=game.try_call<int>(MOBILE::_GET_PLAYER_MOBILE_PHONE_MODE,ped);
+    alerts.observe(s,mode?&*mode:nullptr);
     s.speed=game.try_call<float>(ENTITY::GET_ENTITY_SPEED,v).value_or(-1);
     if(!(s.speed>=0 && s.speed<300))return s;
     s.face=face;
@@ -148,13 +153,13 @@ static void VISE_CALL tick(void*,double){
             game.invoke_void(PAD::DISABLE_CONTROL_ACTION,group,hash,true);
     }
     auto s=sample();
-    if(!s.ride)current={};
+    if(!s.ride){current={};alerts={};}
     std::lock_guard lock(guard);
     latest=s;
 }
 vise_status_t VISE_CALL start(const vise_host_api_v1* host,vise_plugin_info_v1* info){
     vise::Host api(host);
-    if(auto r=vise::fill_info(info,"Coastline","1.3.0","Coastline");r!=VISE_OK)return r;
+    if(auto r=vise::fill_info(info,"Coastline","1.3.1","Coastline");r!=VISE_OK)return r;
     navApi=host;
     game.bind(api);
     api.log(VISE_LOG_INFO,transmission?"Coastline gearbox profile ready":"Coastline direction fallback");
@@ -228,7 +233,9 @@ void draw(){
     Sample s;
     {std::lock_guard lock(guard);s=latest;}
     static Visibility visibility;
-    bool live=visibility.visible(s,opt,now);
+    banner::watch.requested=opt.enabled&&opt.hide&&!s.cinema&&s.face!=Hidden&&now-s.time<450;
+    U bannerUntil=banner::watch.until;
+    bool live=visibility.visible(s,opt,now,bannerUntil);
     static float alpha=0,rpm=-1;
     static U ride=0;
     if(ride!=s.ride || !live){alpha=0;rpm=s.rpm;ride=s.ride;}
@@ -240,14 +247,14 @@ void draw(){
     }
     const char* status=demo?"Lamp test":!opt.enabled?"Disabled":!s.time||now-s.time>450?"Waiting for game":
         s.face==Hidden?"Waiting for driver":s.cinema?"Paused / scene":live?names[s.face]:
-        s.phone?"Phone active":s.queue?"Notification":"Resuming";
+        s.phone?"Phone active":s.queue||now<bannerUntil?"Notification":"Resuming";
     bool positioning=open&&!live&&row>=3&&row<=8;
     if(demo||positioning){
         if(s.face==Hidden)s.face=Modern;
         s.speed=30.8f;s.rpm=4620;s.limit=7500;s.gear=4;
         s.health=.45f;s.fuel=.03f;s.slip=true;s.popped=true;
     }
-    if(live||demo||positioning){
+    if(live||((demo||positioning)&&!visibility.blocked(s,opt,now,bannerUntil))){
         if(opt.style)s.face=Face(opt.style);
         float k=scale*opt.size*.01f;
         const auto [x,y]=placement(opt,w,h,scale);

@@ -42,7 +42,7 @@ inline int selectedGear(int engaged,int first,int reverse,int count){
     return engaged<first ? 0 : engaged-first+1;
 }
 struct Sample {
-    U time=0,model=0,ride=0;
+    U time=0,model=0,ride=0,quietUntil=0;
     Face face=Hidden;
     float speed=0,forward=0,rpm=-1,limit=0,health=-1,fuel=-1;
     int gear=unknown;
@@ -101,12 +101,28 @@ struct PauseClock {
         return now-changed>165;
     }
 };
+// Remember short events on the script thread, even between two render frames.
+struct Alerts {
+    U until=0;
+    int previous=0;
+    bool haveMode=false;
+    void observe(Sample& s,const int* mode){
+        // A mode may remain selected while the phone is stowed. Only a change
+        // buys time for the UI to open or finish its closing animation.
+        bool transition=mode&&haveMode&&*mode!=previous;
+        if(mode){previous=*mode;haveMode=true;}
+        if(s.phone||transition)until=std::max(until,s.time+3000);
+        if(s.queue)until=std::max(until,s.time+2000);
+        s.quietUntil=until;
+    }
+};
 struct Visibility {
-    U resume=0;
-    bool visible(const Sample& s,const Settings& opt,U now){
-        if(s.phone||s.queue)resume=now+850;
+    static bool blocked(const Sample& s,const Settings& opt,U now,U bannerUntil){
+        return opt.hide && (s.phone||s.queue||now<s.quietUntil||now<bannerUntil);
+    }
+    bool visible(const Sample& s,const Settings& opt,U now,U bannerUntil=0)const{
         return opt.enabled && s.face!=Hidden && !s.cinema && now>=s.time && now-s.time<450 &&
-            (!opt.hide || now>=resume);
+            !blocked(s,opt,now,bannerUntil);
     }
 };
 void fonts();

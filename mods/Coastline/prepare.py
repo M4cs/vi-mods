@@ -20,7 +20,7 @@ wanted=set("""GET_GAME_TIMER DISABLE_CONTROL_ACTION PLAYER_PED_ID IS_PED_SITTING
 GET_PED_IN_VEHICLE_SEAT GET_ENTITY_MODEL GET_ENTITY_SPEED GET_ENTITY_SPEED_VECTOR
 GET_VEHICLE_ENVEFF_SCALE GET_VEHICLE_ENGINE_HEALTH _GET_VEHICLE_PETROL_CAPACITY_AND_LEVEL
 _IS_VEHICLE_ANY_TYRE_BURST IS_VEHICLE_IN_BURNOUT IS_PED_RUNNING_MOBILE_PHONE_TASK
-_IS_PED_MOBILE_PHONE_ACTIVE _IS_UI_MESSAGE_QUEUE_EMPTY IS_THIS_MODEL_A_BIKE IS_THIS_MODEL_A_CAR
+_IS_PED_MOBILE_PHONE_ACTIVE _GET_PLAYER_MOBILE_PHONE_MODE _IS_UI_MESSAGE_QUEUE_EMPTY IS_THIS_MODEL_A_BIKE IS_THIS_MODEL_A_CAR
 IS_THIS_MODEL_A_QUADBIKE _IS_CUTSCENE_PLAYING IS_VEHICLE_ON_ALL_WHEELS
 _GET_NUM_AVAILABLE_VEHICLE_GEARS IS_VEHICLE_TYRE_BURST
 IS_WAYPOINT_ACTIVE _GET_WAYPOINT_COORDS _GET_POINTS_COUNT_OF_ROUTE_IN_GPS_SLOT
@@ -107,7 +107,9 @@ ov=read('core/src/dx12_imgui_overlay.cpp')
 ov='namespace coast { void fonts(); }\n'+ov.replace('apply_vise_dark_theme();','apply_vise_dark_theme();\n        coast::fonts();')
 assert ov.count("        draw_overlay_ui();")==1
 ov=ov.replace('namespace vise::core {', '#include "frame_host.h"\nnamespace vise::core {',1)
-ov=ov.replace('        draw_overlay_ui();','''        draw_overlay_ui();
+ov=ov.replace('        draw_overlay_ui();','''        coast::banner::sampleCorner(device_.Get(),command_list_.Get(),back_buffer,
+            fence_.Get(),next_fence_value_.load(std::memory_order_acquire)+1u);
+        draw_overlay_ui();
         scooter_host::frame(this,device_.Get(),command_list_.Get(),back_buffer,
             fence_.Get(),next_fence_value_.load(std::memory_order_acquire)+1u,
             io.DisplaySize.x,io.DisplaySize.y);''')

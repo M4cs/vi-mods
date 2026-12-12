@@ -1,4 +1,4 @@
-# Coastline 1.3.0 · Driving HUD
+# Coastline 1.3.1 · Driving HUD
 
 Windows x64 • Vodka v0.7.0 • GTA VI Scarlett 1.0.2.1 • Offline story mode
 
@@ -46,7 +46,15 @@ The game provides speed and RPM. The mod reads the engaged gear and engine limit
 | Tire with exclamation mark | A burst tire reported by the game |
 | Car with skid marks | Burnout reported by the game or sustained excess revs relative to road speed in the same gear. The symbol flashes and holds briefly. |
 
-The wheelspin estimate learns a rolling RPM-to-speed ratio per forward gear. It can miss the first slip before it has a baseline, and clutch slip can resemble wheelspin. The mod reads the phone task, mobile state and UI message queue. During an alert it hides the dash and waits another 0.85 seconds before showing it. These signals do not identify an exact screen rectangle. An unrelated queued message may hide it, or an alert that bypasses the queue may go undetected. The menu status shows why it is hidden. The explicit lamp test overrides visibility rules while the menu is open.
+The wheelspin estimate learns a rolling RPM-to-speed ratio per forward gear. It can miss the first slip before it has a baseline, and clutch slip can resemble wheelspin.
+
+## Calls and texts
+
+With **Hide for phone & alerts** on, phone tasks, active phone use and changes in phone mode hold the dash back for three seconds after the last signal. Queued HUD messages hold it back for two seconds. A new alert extends the wait. This also applies to the settings preview.
+
+Some incoming texts and typing banners bypass the message queue. While driving, the mod checks a small lower-right region of the game frame before drawing the instruments. It looks for the shape of bright text on a darker background in consecutive samples, then waits 1.1 seconds after the last match. It never reads the words, captures the desktop, saves images or sends pixels anywhere.
+
+The visual check supports standard RGBA8, BGRA8 and RGB10A2 targets. Small, low-contrast or relocated text may be missed. Other corner prompts or high-contrast scenery can occasionally hide the dash. The F3 menu shows the current status. Turn **Hide for phone & alerts** off to disable both the alert suppression and the corner check.
 
 ## Meridian navigation
 
@@ -54,7 +62,7 @@ Keep the optional Meridian.dll beside Coastline.dll for top-center GPS guidance.
 
 ## ScooterPreview compatibility
 
-Coastline 1.3.0 keeps the shared frame callback for ScooterPreview 1.2. Leave both DLL names intact. The dashboard runs on its own if either optional mod is absent.
+Coastline 1.3.1 keeps the shared frame callback for ScooterPreview 1.2. Leave both DLL names intact. The dashboard runs on its own if either optional mod is absent.
 
 ## Compatibility and removal
 
