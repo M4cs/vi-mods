@@ -1,76 +1,110 @@
+#include "gpu.h"
 #include <cstdio>
-#include "gpu_test.h"
-Buffer loadFrame(const wchar_t* file,int height){
-    gp::Bitmap source(file);
-    if(!source.GetWidth())throw runtime_error("No frame");
-    int w=height*840/1080,h=height*940/1080;
-    Buffer view(w,h);
-    {
-        gp::Bitmap dest(w,h,w*4,PixelFormat32bppARGB,(BYTE*)view.px.data());
-        gp::Graphics g(&dest);
-        g.SetInterpolationMode(gp::InterpolationModeHighQualityBicubic);
-        int v=source.GetHeight(),u=source.GetWidth();
-        int cw=v*840/1080,ch=v*940/1080;
-        g.DrawImage(&source,gp::Rect(0,0,w,h),(u-cw)/2,(v-ch)/2,cw,ch,gp::UnitPixel);
+#define TEST(c) do{if(!(c)){printf("Scooter check failed at line %d\n",__LINE__);exit(1);}}while(0)
+using namespace scooter;
+template<class T> void put(Addr p,T value){memcpy(reinterpret_cast<void*>(p),&value,sizeof value);}
+
+static void testSelection(const Catalog& cars){
+    constexpr uint64_t growler=0x45f41128d3e3cce2ULL,comet=0xf061c09618df81f2ULL;
+    constexpr Word kind=0x11223344;
+    alignas(8) array<uint8_t,0x4000> arena{};
+    Addr base=Addr(arena.data()),table=base+0x10,slots=base+0x20,b=base+0x200;
+    Word mix=binding;mix=(mix^(mix>>16))*0x85ebca6bU;mix=(mix^(mix>>13))*0xc2b2ae35U;mix^=mix>>16;
+    put(table,1u);put(table+8,slots);put(slots,uint8_t(mix&127));put(slots+16,binding);
+    put(slots+24,b);put(b+0x4c0,0x80000102u);put(b+0x4c8,kind);
+    TEST(registeredType(table)==kind);
+    put(b+0x4c0,0u);TEST(!registeredType(table));
+    Addr cls=base+0x800,ui=base+0x900,owner=base+0xc00,all=base+0x1000;
+    put(cls+0x18,kind);put(ui,cls);put(ui+16,screen);
+    put(owner+8,uint8_t(1));put(owner+0x188,ui);put(owner+0xc0,all);
+    auto list=[](Addr p,Word n){
+        put(p+8,p+0x20);put(p+16,n);put(p+0x28,n);put(p+0x2c,n);
+    };
+    list(all,5);
+    unsigned index=0;
+    for(Word k=0;k<3;k++){
+        Addr group=base+0x1200+k*0x100;
+        put(ui+0x50+k*8,group);
+        Word count=k==1?1:2;
+        list(group,count);
+        for(Word local=0;local<count;local++,index++){
+            Addr card=base+0x1800+index*0x100,wrapper=card+0x80;
+            put(card+8,index);put(all+0x48+8*index,card);
+            put(group+0x48+8*local,wrapper);put(wrapper+8,card);
+        }
     }
-    return view;
+    auto select=[&](Word i,Word group,Word id,uint64_t model){
+        put(owner+0x118,i);put(owner+0x114,group);put(owner+0xd0,id);put(owner+0xe8,model);
+    };
+    Reader r;
+    Heap h{base,arena.size()};
+    select(0,0,11,comet);
+    TEST(r.poll(h,kind,100).model==comet);
+    select(2,1,35,growler);TEST(r.poll(h,kind,140).vehicle==35);
+    select(3,2,56,growler);auto one=r.poll(h,kind,180);
+    select(4,2,59,growler);auto two=r.poll(h,kind,220);
+    TEST(one.model==growler&&two.model==growler&&one!=two);
+    auto car=modelByHash(cars,growler);TEST(car&&car->id==L"growler");
+    TEST(storedName(*car,one.vehicle)==L"growler-00000038");
+    TEST(storedName(*car,one.vehicle)!=storedName(*car,two.vehicle));
+    TEST(!modelByHash(cars,0x123456));
+    put(base+0x1c30,uint8_t(1));TEST(!r.poll(h,kind,260));
+    put(base+0x1c30,uint8_t(0));select(4,1,59,growler);TEST(!r.poll(h,kind,300));
+    select(5,2,59,growler);TEST(!r.poll(h,kind,340));
+    select(4,2,invalid,growler);TEST(!r.poll(h,kind,380));
+    select(4,2,59,growler);put(ui+16,0u);TEST(!r.poll(h,kind,420));
+    put(ui+16,screen);TEST(!r.poll(h,0,480));TEST(r.poll(h,kind,500)==two);
+    put(owner+8,uint8_t(0));TEST(!r.poll(h,kind,550));
+    put(owner+8,uint8_t(1));put(owner+0xc0,Addr(0xbad));TEST(!r.poll(h,kind,600));
+    puts("Native binding, three sections, duplicate models, empty slot, stale row and app exit passed.");
 }
-int test(OcrEngine const& engine){
-    auto cars=loadModels(L"ScooterPreview");
-    if(fs::exists(L"../phone3.jpg"))preview_gpu::run_test(engine,cars,L"../phone3.jpg");
-    int errors=0;
-    for(auto& car:cars){
-        Surface frame(504,327);
-        if(!drawCard(frame,L"ScooterPreview",car)){
-            wprintf(L"Missing %ls\n",car.id.c_str());++errors;
-        }
-        if(car.id==L"growler"||car.id==L"alvinov1"||car.id==L"comet7"||car.id==L"stanier55"||car.id==L"dominatorbuggy"||car.id==L"penumbraff"||car.id==L"elegy"||car.id==L"bison"){
-            gp::Bitmap bmp(frame.w,frame.h,frame.w*4,PixelFormat32bppPARGB,frame.data);
-            CLSID clsid={0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0,0,0xf8,0x1e,0xf3,0x2e}};
-            bmp.Save((L"../card-"+car.id+L".png").c_str(),&clsid,nullptr);
-        }
-    }
-    wprintf(L"%zu model cards, %d errors\n",cars.size(),errors);
-    if(match(cars,L"Empty")||match(cars,L"Garage")||!match(cars,L"'55 Stanier")||match(cars,L"'55 Stanier")->id!=L"stanier55")++errors;
-    Buffer blank(840,940);Row dummy{};
-    if(detect(blank,dummy))++errors;
-    if(fs::exists(L"../phone2.jpg")){
-        auto frame=loadFrame(L"../phone2.jpg",1080);
-        for(auto [id,x,y,m]:std::vector<std::tuple<wstring,int,int,float>>{
-          {L"comet7",266,148,.052f},{L"dominatorbuggy",235,356,.075f},
-          {L"stanier55",221,439,.087f},{L"penumbraff",194,608,.11f},{L"elegy",184,707,.12f}}){
-            Row row{{float(y),m,float(x),float(x+326)},{float(y+76),m+.009f,float(x-12),float(x+314)}};
-            auto car=readRow(engine,cars,frame,row);
-            wprintf(L" expected %ls, got %ls\n",id.c_str(),car?car->id.c_str():L"none");
-            errors+=!car||car->id!=id;
-        }
-    }
-    for(auto file:{L"../phone1.jpg",L"../phone2.jpg",L"../phone3.jpg"}){
-        if(!fs::exists(file))continue;
-        for(int h:{1080,720,1440}){
-            auto b=loadFrame(file,h);
-            Row r{};
-            wprintf(L"%ls %d ",file,h);
-            if(!detect(b,r)){wprintf(L"no outline\n");++errors;continue;}
-            wprintf(L"edge %.0f..%.0f y %.0f..%.0f",r.top.left,r.top.right,r.top.y,r.bot.y);
-            auto m=readRow(engine,cars,b,r);
-            wprintf(L" -> %ls\n",m?m->id.c_str():L"unrecognized");
-            if(!m|| (wstring(file).find(L"phone1")!=wstring::npos&&m->id!=L"alvinov1")||(wstring(file).find(L"phone2")!=wstring::npos&&m->id!=L"growler"))++errors;
-        }
-    }
-    return errors ? 1 : 0;
+
+static void checkEntryOverrides(const Catalog& cars){
+    auto model=modelByHash(cars,0x45f41128d3e3cce2ULL);
+    TEST(model);
+    auto fixture=fs::temp_directory_path()/(L"ScooterCheck-"+to_wstring(GetCurrentProcessId())+L"-"+to_wstring(GetTickCount64()));
+    TEST(fs::create_directory(fixture));
+    TEST(fs::create_directory(fixture/"Stored"));
+    auto stock=fixture/"growler.png",custom=fixture/"Stored"/"growler-00000038.png";
+    fs::copy_file("ScooterPreview/growler.png",stock);
+    fs::copy_file("ScooterPreview/comet7.png",custom);
+    ofstream(fixture/"Paint.ini")<<"[Paint]\ngrowler=001122\n[Stored]\ngrowler-00000038=ff7711\n";
+    TEST(finish::paint(*model,fixture,56)==0xff7711);
+    TEST(finish::paint(*model,fixture,59)==0x001122);
+    auto customCard=preview_gpu::makeCard(fixture,*model,56);
+    auto normal=preview_gpu::makeCard(fixture,*model,59);
+    TEST(fs::remove(custom));
+    auto painted=preview_gpu::makeCard(fixture,*model,56);
+    TEST(customCard&&normal&&painted);
+    TEST(customCard->rgba!=painted->rgba && normal->rgba!=painted->rgba);
+    preview_gpu::Stream stream;
+    int uploads=0;
+    auto send=[](void* ctx,const unsigned char* bytes,unsigned n){
+        TEST(n==504*327*4);
+        if(bytes)++*static_cast<int*>(ctx);
+        return true;
+    };
+    stream.publish(normal);stream.show(&uploads,send);stream.show(&uploads,send);
+    TEST(uploads==1);
+    stream.publish(customCard);stream.show(&uploads,send);TEST(uploads==2);
+    stream.publish(nullptr);stream.show(&uploads,send);TEST(uploads==2);
+    fs::remove(stock);fs::remove(fixture/"Paint.ini");fs::remove(fixture/"Stored");fs::remove(fixture);
+    puts("Per-entry PNG, paint, canvas change and reuse passed.");
 }
+
 int main(){
-    winrt::init_apartment();
-    gp::GdiplusStartupInput opts; ULONG_PTR token;
-    gp::GdiplusStartup(&token,&opts,nullptr);
-    int errors=0;
-    try{
-        bool frames=fs::exists(L"../phone1.jpg") || fs::exists(L"../phone2.jpg") || fs::exists(L"../phone3.jpg");
-        auto engine=frames ? newEngine() : OcrEngine{nullptr};
-        if(frames && !engine)throw runtime_error("OCR missing");
-        errors=test(engine);
-    }catch(winrt::hresult_error const& e){wprintf(L"%ls\n",e.message().c_str());errors++;}
-    gp::GdiplusShutdown(token);
-    return errors ? 1 : 0;
+    Gdiplus::GdiplusStartupInput options;
+    ULONG_PTR token{};
+    TEST(Gdiplus::GdiplusStartup(&token,&options,nullptr)==Gdiplus::Ok);
+    auto cars=loadModels(L"ScooterPreview");
+    TEST(cars.size()>=317);
+    testSelection(cars);
+    checkEntryOverrides(cars);
+    for(const auto& car:cars){
+        TEST(modelByHash(cars,car.hash)==&car);
+        auto card=preview_gpu::makeCard(L"ScooterPreview",car,77);
+        TEST(card&&card->rgba.size()==504*327*4);
+    }
+    printf("%zu distinct native model hashes and rendered cards passed.\n",cars.size());
+    Gdiplus::GdiplusShutdown(token);
 }

@@ -3,10 +3,13 @@
 namespace finish {
 inline float clamp01(float v){return std::clamp(v,0.f,1.f);}
 inline float fade(float x){x=clamp01(x);return x*x*(3-2*x);}
-inline uint32_t paint(const Model& car,const fs::path& dir){
+inline uint32_t paint(const Model& car,const fs::path& dir,uint32_t vehicle=scooter::invalid){
     auto file=fs::absolute(dir/L"Paint.ini");
     wchar_t hex[32]{};
-    if(GetPrivateProfileStringW(L"Paint",car.id.c_str(),L"",hex,32,file.c_str())){
+    auto key=storedName(car,vehicle);
+    for(int i=0;i<2;i++){
+        if(!i&&key.empty())continue;
+        if(!GetPrivateProfileStringW(i?L"Paint":L"Stored",i?car.id.c_str():key.c_str(),L"",hex,32,file.c_str()))continue;
         const wchar_t* value=hex+(hex[0]==L'#');
         if(wcslen(value)==6&&wcsspn(value,L"abcdefABCDEF0123456789")==6)
             return uint32_t(wcstoul(value,nullptr,16));
@@ -60,10 +63,10 @@ struct Footprint {
     float start=0,end=0,baseline=0,front=0,rear=0,radius=0,tilt=0,farX=0,farY=0;
     bool supported=false;
     static constexpr float slope=.269f*.622f/.783f;
-    bool prepare(gp::Bitmap& image,const Model& model,const fs::path& dir){
+    bool prepare(gp::Bitmap& image,const Model& model,const fs::path& dir,uint32_t vehicle){
         int w=image.GetWidth(),h=image.GetHeight();
         if(w<10||h<10||w>4096||h>4096)return false;
-        uint32_t rgb=paint(model,dir);
+        uint32_t rgb=paint(model,dir,vehicle);
         gp::Rect area(0,0,w,h);
         gp::BitmapData data{};
         std::vector<float> envelope(w,-1.e6f),rubber(w,-1.e6f);

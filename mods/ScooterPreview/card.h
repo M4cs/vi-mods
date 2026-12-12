@@ -22,11 +22,19 @@ struct Surface {
         if(dc)DeleteDC(dc);
     }
 };
-bool drawCard(Surface& frame,fs::path dir,const Model &car){
+bool drawCard(Surface& frame,fs::path dir,const Model &car,uint32_t vehicle=scooter::invalid){
     using namespace Gdiplus;
     if(!frame.data)return false;
-    Bitmap image((dir/(car.id+L".png")).c_str());
-    if(image.GetLastStatus()!=Ok)return false;
+    auto key=storedName(car,vehicle);
+    unique_ptr<Bitmap> image;
+    if(!key.empty()){
+        auto path=dir/L"Stored"/(key+L".png");
+        if(fs::is_regular_file(path))image=make_unique<Bitmap>(path.c_str());
+    }
+    bool custom=image && image->GetLastStatus()==Ok && image->GetWidth() && image->GetHeight()
+        && image->GetWidth()<=4096 && image->GetHeight()<=4096;
+    if(!custom)image=make_unique<Bitmap>((dir/(car.id+L".png")).c_str());
+    if(image->GetLastStatus()!=Ok)return false;
     Bitmap canvas(frame.w,frame.h,frame.w*4,PixelFormat32bppPARGB,frame.data);
     Graphics g(&canvas);
     g.Clear(Color(0,0,0,0));
@@ -64,13 +72,16 @@ bool drawCard(Surface& frame,fs::path dir,const Model &car){
     wstring brand=car.make.empty()?L"Scooter Bros":car.make;
     for(auto &c:brand)c=towupper(c);
     label(brand,16,5,290,32,14,&mint);
-    finish::Footprint footprint;
-    if(!footprint.prepare(image,car,dir))return false;
-    footprint.shadow(g);
-#ifdef CHECK
-    if(!footprint.supported) wprintf(L"%ls ",car.id.c_str());
-#endif
-    g.DrawImage(&image,32,22,272,141);
+    if(custom){
+        float factor=std::min(272.f/image->GetWidth(),141.f/image->GetHeight());
+        float width=image->GetWidth()*factor,height=image->GetHeight()*factor;
+        g.DrawImage(image.get(),168.f-width/2,92.5f-height/2,width,height);
+    }else{
+        finish::Footprint footprint;
+        if(!footprint.prepare(*image,car,dir,vehicle))return false;
+        footprint.shadow(g);
+        g.DrawImage(image.get(),32,22,272,141);
+    }
     label(car.name,15,165,306,48,23,&text);
     return g.Flush(FlushIntentionSync),true;
 }

@@ -30,5 +30,6 @@ __pycache__/
 /mods/selected.json
 /mods/names.json
 /mods/ScooterPreview/assets/ScooterPreview/aliases.tsv
+/mods/ScooterPreview/assets/ScooterPreview/Stored/
 Thumbs.db
 .DS_Store

@@ -40,7 +40,7 @@ Set a waypoint and a floating arrow follows the GPS route above the road. Adjust
 
 ## ScooterPreview
 
-Highlight a vehicle in the Scooter Bros list to see its model in the upper right. The card updates as you scroll. Windows OCR reads the highlighted name locally. The images show stock models with customizable paint, so two cars of the same model share a preview.
+Highlight a vehicle in the Scooter Bros list to see its model in the upper right. The preview uses the phone's focused entry and vehicle model hash. Stock illustrations are included for 317 models. You can assign separate images or paint to individual entries, including two copies of the same model.
 
 <p>
   <img src="docs/previews/comet.png" alt="Comet S2 card" width="32%">
@@ -48,7 +48,7 @@ Highlight a vehicle in the Scooter Bros list to see its model in the upper right
   <img src="docs/previews/growler.png" alt="Growler card" width="32%">
 </p>
 
-[Paint, aliases and OCR setup](mods/ScooterPreview/)
+[Selection, custom images and paint](mods/ScooterPreview/)
 
 ## Development
 

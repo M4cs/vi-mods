@@ -1,33 +1,42 @@
-# ScooterPreview 1.2
+# ScooterPreview 1.3 · Native selection preview
 
-An independent Windows x64 mod for the Vodka story-mode runner. The top-right preview appears automatically when you highlight a recognized vehicle in the centered Scooter Bros list. Move to a different vehicle to change it. Leave the list to hide it. The card is click-through and takes no controller buttons.
+Highlight a vehicle in the Scooter Bros list. The card in the upper right follows the focused entry and hides on empty slots or when you leave the list. The mod takes no input and works in offline story mode on Vodka for Windows x64 with Scarlett 1.0.2.1.
 
-## Install or remove
+## Install
 
-Extract both **ScooterPreview.dll** and its **ScooterPreview** folder to the same mods directory beside vodka.exe. The AmericasLauncher source build normally uses `%LOCALAPPDATA%\AmericasLauncher\sources\vodka\target\release\mods`. The folder contains models.tsv and 317 locally rendered model thumbnails. Leave the folder name unchanged. Start Vodka with native mods enabled. The mod works independently of Coastline. To disable, close Vodka and move ScooterPreview.dll out of mods. The image folder is safe to retain.
+With the game closed, extract **ScooterPreview.dll** and its **ScooterPreview** folder together into the mods folder beside vodka.exe. The usual AmericasLauncher source path is `%LOCALAPPDATA%\AmericasLauncher\sources\vodka\target\release\mods`. Keep both names unchanged. Start Vodka with native mods enabled.
 
-If Coastline is installed, use **Coastline 1.2.1 or newer** with this release. The two mods share one DirectX 12 frame hook. Keep both DLL filenames unchanged. To run ScooterPreview alone, omit Coastline.dll. It then starts its own DX12 hook. An older Coastline host, another VISE host or ViceHook may prevent it starting.
+If upgrading from 1.2 with the 317-image catalog, replace only the DLL to preserve local paint settings. The DLL works on its own or shares the DX12 frame callback with Coastline 1.2.1 or later. To disable the preview, close the game and move the DLL out of mods.
 
-## Paint and shadows
+## How it selects a vehicle
 
-The preview renderer gives each model a consistent paint finish. The selection identifies the model name, which does not tell the mod which paint item is fitted to your stored vehicle. The DLL never changes your game, garage or save. Duplicate cars with the same model name share a preview.
+Version 1.3 reads the active vehicle-management controller inside the game. The focus event's row ID selects a stored record. The reader checks the current screen, section, row ID, empty flag, wrapper and model before it uses that record. It rechecks the selection after preparing the image. All lookups are read-only. No OCR, image readback, phone-name matching or controller tracking is used. The old aliases file has no effect.
 
-For a custom finish, edit **ScooterPreview/Paint.ini** and uncomment a line under **[Paint]**. For example, `comet7=1763D4` sets the Comet S2 to blue. Use the ID from the first column of **models.tsv** followed by a six-digit sRGB hex color. Highlight a different model and return to reload the color. Comment out or remove a line to restore its default. Back up custom settings before replacing the folder.
+A verified model hash picks one of 317 bundled stock illustrations with a standard finish and stand-in wheels. The caption uses the catalog name. The game’s exact paint, modifications, livery, condition and plate are not automatically reproduced. ScooterPreview does not spawn vehicles, change the camera or alter saves.
 
-The renderer estimates paint coverage using the original studio shader. Some trim may pick up the body color. Shadows follow the projected wheel contacts. When the renderer cannot identify a convincing wheel pair it skips the shadow. The corner decorations have been removed.
+## Per-vehicle images and paint
 
-## Scope and diagnostics
+Open **ScooterPreview.log** beside the DLL. Highlight a car, then look for the key after the focus number in the latest `[1.3]` entry. A key such as `growler-00000038` combines the model ID and the game’s vehicle record ID. The example is illustrative. Use your own key.
 
-- Version 1.2 reads a center crop of the game render target just before the HUD pass and draws the card into the game frame. No desktop capture, floating preview window or input monitoring is involved. It waits for a completed GPU fence before mapping the image. Label processing happens on a worker. Frame pixels stay in memory and the mod does not transmit data or save screenshots.
-- The hook supplies pixels. The visible selection is still determined by the outlined row and Windows OCR. No unverified garage offsets are used. The phone must show a legible model name. On the tested runner the game uses a 1920 by 1080 RGBA8 swap chain.
-- Check the newest **[1.2] Starting** block of **ScooterPreview.log** beside the DLL. It records the hook mode, first frame, GPU readback, outline detection, catalog match and first card submission. A missing stage helps isolate failures. A submission records a draw request and cannot prove what was visible on your display.
-- The English OCR language component of Windows is recommended. Check the log if no preview appears. The phone must be centered as in the tested English vehicle list. A partially visible border, glare, camera motion, another language or unusual text can prevent a match. Similar names can be mistaken for each other. A row without a model name cannot identify a specific variant.
-- The images are stock model illustrations rendered from local model geometry, with model-specific shading and stand-in wheels. Saved colors, custom parts, condition and license plates are unavailable.
-- An optional **ScooterPreview/aliases.tsv** file can map alternate visible names. Use UTF-8 with the model ID from models.tsv, a single tab, then the visible label on each line. Restart to reload. New models can be added with a corresponding transparent 432 by 224 PNG and a tab-separated row in models.tsv. Fields in order are model ID, full name, phone name, manufacturer and category. Use lowercase ASCII letters, numbers, underscores or hyphens for the ID.
-- Offline tests rendered all 317 cards and recognized the Comet S2 frame at 1080p and resized to 720p and 1440p. A hidden DX12 WARP swap-chain test used a separate test host and checked the resulting top-right pixels. Actual gameplay, frame generation and full garage coverage still need live verification.
+1. To display your own image, place a PNG at `ScooterPreview/Stored/growler-00000038.png`. Create the Stored directory if needed. A wide 432 × 224 image works well. The mod preserves its aspect ratio and colors. Maximum dimensions are 4096 × 4096.
+2. To recolor a stock illustration instead, edit `ScooterPreview/Paint.ini`. Use six-digit RGB colors. Individual records take priority over model defaults.
+
+```ini
+[Stored]
+growler-00000038=F47A40
+
+[Paint]
+growler=236BD7
+```
+
+Move to another entry and back to reload. A save change or vehicle replacement may change or reuse the game’s record ID. Personal PNGs and overrides stay in your local installation.
+
+## Compatibility and verification
+
+This is a test build for Scarlett 1.0.2.1. The first matches to check in **ScooterPreview.log** are the native profile, binding registration, main list, controller and selected model. An unsupported game profile, missing row, inconsistent data or an unknown model leaves the card hidden. Verify in the game by moving through personal, impound and garage rows, then backing out. The offline fixtures cover each section, two vehicles of one model, empty entries, app exit, invalid references, image overrides and all 317 model hashes. Live operation still needs confirmation.
 
 ## Build and assets
 
-Use the [build guide](https://github.com/M4cs/vi-mods/blob/master/docs/BUILD.md) to compile the DLL and run the card tests. The release includes a stock set of rendered thumbnails from `assets/ScooterPreview`. No game archives, raw geometry, game textures, saves or personal screenshots are included. Keep any custom paint overrides and OCR test captures local.
+Use the [build guide](https://github.com/M4cs/vi-mods/blob/master/docs/BUILD.md) to compile the DLL and run the card tests. The release includes a stock set of rendered thumbnails from `assets/ScooterPreview`. No game archives, raw geometry, game textures, saves or personal screenshots are included. Keep personal overrides local.
 
 The optional thumbnail toolchain uses [SixNG 0.49.0](https://github.com/holdmysocks/SixNG) separately under GPL-3.0-only. The DLL does not link to it. To regenerate thumbnails locally, place the SixNG source built in release mode in `mods/sixng` and the local index folder in `mods/sixdata`. Use the SixNG CLI to index data, levels and packs from your own installation and write the vehicle catalog to `mods/data/vehicles/vehicles.json`. Then run `generate.ps1 -Game <game-directory>` from this mod directory in a Visual Studio x64 developer shell with Python, NumPy and Rust. This updates the rendered images and catalog in the assets directory.

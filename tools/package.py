@@ -37,6 +37,8 @@ def package(name, dependencies, binary_dir, out):
         for file in sorted(assets.rglob("*")):
             if file.is_file():
                 entry = file.relative_to(assets).as_posix()
+                if mod == "ScooterPreview" and (entry.startswith("ScooterPreview/Stored/") or entry == "ScooterPreview/aliases.tsv"):
+                    continue
                 if entry in files or file.is_symlink() or file.suffix.lower() in {".log", ".pdb", ".dll", ".exe"}:
                     raise ValueError(f"Unexpected asset {file}")
                 files[entry] = file
