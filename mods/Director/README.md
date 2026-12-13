@@ -45,6 +45,22 @@ The six rigs are Free camera, Chase, Roller, Orbit, Drone and Track subject. The
 
 Keyframes store angles, lens and position relative to the current subject. Two or more keys enable playback. Keys ease into each pose. Exterior shots aimed at the subject use an arc to avoid crossing the cabin. A project holds up to 64 keys across 30 seconds. P replaces the local file `Director/Sequence.txt`, which loads automatically on the next camera session after launch.
 
+## Parked shots and Fitment
+
+Use the bundled ViCore for the scripted camera. Director checks the rendered position and field of view, retries a lost camera and returns to gameplay if the requested view stays unavailable for 2.2 seconds.
+
+An optional one-shot cue can record and export a parked move without key presses. To prepare one, copy a saved Sequence.txt and prepend the hexadecimal model ID from a clip CSV and the driving-height hold in seconds before the existing key count. For example, a two-key cue for the Comet S2 is
+
+```text
+f061c09618df81f2 2 2
+0 5.9 -1.28 -0.39 0.040 0 1.357 31
+8 5.8 0.86 -0.43 0.048 0 1.718 31
+```
+
+Rows give time in seconds, local right, forward and up in metres, pitch, roll and yaw in radians, then vertical FOV in degrees. Use 2–64 keys starting at zero and ending between 1 and 25 seconds. Place the completed file at `mods/Director/Take.txt` when ready. The first eligible stationary driver of that model in focused gameplay with rolling capture enabled triggers the shot. The cue becomes `Take.played`. F11, Backspace, B, moving off or losing focus interrupts the shot.
+
+The camera stays anchored while the suspension moves. With the updated Fitment installed and a parking drop configured, a positive hold of up to 20 seconds briefly restores driving height, then allows the usual parking delay and drop. Use zero to leave ride height alone. No profile changes are saved. A cue can match any car of the specified model. Remove a pending Take.txt before changing cars if needed.
+
 ## Review and export
 
 **Shift + F12** opens Review while stationary. Review holds a snapshot of the buffer and suspends capture. The world continues running. Review closes if you move. Close the panel with F11, Shift + F12, Backspace or B.

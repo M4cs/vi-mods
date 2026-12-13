@@ -75,7 +75,7 @@ static void check(const wchar_t* exe){
     auto profile=parse_profile_json(profileJSON);
     auto db=parse_native_map_json(nativeJSON);
     REQUIRE(profile.error==ProfileError::none);
-    REQUIRE(db.error==NativeMapError::none && db.entries.size()==55);
+    REQUIRE(db.error==NativeMapError::none && db.entries.size()==56);
     XINPUT_GAMEPAD p{};
     p.wButtons=XINPUT_GAMEPAD_A|XINPUT_GAMEPAD_DPAD_LEFT;
     REQUIRE(decode(p)==(Accept|Left));
@@ -121,7 +121,7 @@ static void check(const wchar_t* exe){
         REQUIRE(!memcmp(bytes.data()+0x24ef650,storage,sizeof storage));
         configure(GetModuleHandle(nullptr),base);REQUIRE(transmission&&customization&&powertrain);
         transmission=false;
-        puts("Profile, script context, script tick, gearbox checks and 55/55 native identities matched.");
+        puts("Profile, script context, script tick, gearbox checks and 56/56 native identities matched.");
     }
     NativeRegistry reg;
     for(auto& e:db.entries)REQUIRE(reg.register_native(e.hash,fake,(void*)e.hash,e.name)==VISE_OK);

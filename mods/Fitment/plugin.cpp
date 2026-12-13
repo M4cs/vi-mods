@@ -112,7 +112,17 @@ struct Session {
         }
         bool act=cmd.token==v.token&&v.ready&&speed<.5f;
         auto next=act?edit(draft,saved,cmd):draft;
-        auto target=suspension.target(next,speed,now);
+        // Director can stage a parked take at normal driving height. Only the
+        // parking timer sees this input. Geometry, profile and speed stay intact.
+        float parkSpeed=speed;
+        if(next.park_drop_mm>0&&speed>=0&&speed<.5f){
+            if(auto dll=GetModuleHandleW(L"Director.dll")){
+                using Raised=bool(*)(U);
+                auto raised=reinterpret_cast<Raised>(GetProcAddress(dll,"DirectorRideHeightV1"));
+                if(raised&&raised(model))parkSpeed=1.f;
+            }
+        }
+        auto target=suspension.target(next,parkSpeed,now);
         if(next.park_drop_mm)due=now+45;
         auto& car=*active;
         bool changed=target!=car.applied;

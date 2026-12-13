@@ -1,4 +1,6 @@
 #include "photo.h"
+#include "lens.h"
+#include "take.h"
 #include "timeline.h"
 #include "controller.h"
 #include <vise_game.hpp>
@@ -113,7 +115,29 @@ struct Editor {
     Input input;
     Review review;
     Handle subject{};
-    vise::game::Freecam camera;
+    Lens camera;
+    Take take;
+    U missed=0,retryAt=0,reportAt=0;
+    bool verify(Inv& inv,Pose& shot,U now){
+        auto p=inv.try_call<vise::Vec3>(CAMERA::GET_FINAL_RENDERED_CAM_COORD);
+        auto f=inv.try_call<float>(CAMERA::GET_FINAL_RENDERED_CAM_FOV);
+        bool visible=inv.call<bool>(CAMERA::IS_CAM_RENDERING,camera.handle());
+        float delta=p?(point(*p)-shot.p).norm():-1;
+        bool measured=p&&std::isfinite(delta)&&f&&*f>=1&&*f<=130;
+        bool matched=measured?delta<.85f&&std::abs(*f-shot.fov)<3:visible;
+        if(measured){
+            shot.p=point(*p);shot.fov=*f;
+            if(auto r=inv.try_call<vise::Vec3>(CAMERA::GET_FINAL_RENDERED_CAM_ROT,2);r&&std::isfinite(point(*r).norm()))shot.r=point(*r);
+        }
+        if(now>=reportAt){
+            log("Camera delta(m) "+std::to_string(delta)+" rendered "+std::to_string(visible)+" fov "+std::to_string(shot.fov));
+            reportAt=now+1500;
+        }
+        if(matched){missed=0;return true;}
+        if(!missed){missed=now;retryAt=now+350;}
+        if(now>=retryAt){camera.retry();retryAt=now+600;}
+        return now-missed<2200;
+    }
     bool clean=false;
     bool pathRead=false;
     void persistent(bool save,Capture& c){
@@ -151,6 +175,7 @@ struct Editor {
     U last=0,updated=0;
     int timer=-1;
     void leave(Capture& c){
+        take.stop();missed=reportAt=0;
         if(camera.active()){
             bool ok=camera.end();
             log(ok?"Returned to gameplay camera":"Camera release failed");
@@ -196,6 +221,11 @@ struct Editor {
         bool quit=input.pressed(VK_BACK,XINPUT_GAMEPAD_B)||busy||phone;
         bool reviewKey=videoKey&&input.down(VK_SHIFT)&&!input.down(VK_CONTROL);
         bool toggle=input.pressed(VK_F11);
+        if(take.running&&(!(speed>=0&&speed<.55f)||model!=take.model||!inside||!c.enabled||c.failed))quit=true;
+        if(!quit&&!toggle&&!videoKey&&!c.review&&!camera.active()&&inside&&speed>=0&&speed<.2f
+           &&c.enabled&&!c.failed&&!c.saving&&view.valid()&&(view.p-pos).norm()<=90&&now>=take.search
+           &&inv.call<Handle>(VEHICLE::GET_PED_IN_VEHICLE_SEAT,entity,-1)==ped
+           &&inv.call<bool>(CAMERA::IS_GAMEPLAY_CAM_RENDERING)&&take.poll(now,model,t))toggle=true;
         if(c.review){
             if(quit||toggle||reviewKey||!(speed>=0&&speed<.9f)){leave(c);return {};}
             mask(inv,true);
@@ -210,10 +240,9 @@ struct Editor {
         }
         if(!quit&&toggle&&!camera.active()){
             if(!view.valid()||(view.p-pos).norm()>90||!inv.call<bool>(CAMERA::IS_GAMEPLAY_CAM_RENDERING)){
-                c.tell("Return to normal gameplay to start Director");
+                take.stop();c.tell("Return to normal gameplay to start Director");
             }else{
-                camera=vise::game::Freecam(host);
-                if(camera.begin(vec(view.p),vec(view.r),view.fov)&&game.does_cam_exist(camera.handle())){
+                if(camera.begin(host,vec(view.p),vec(view.r),view.fov)&&game.does_cam_exist(camera.handle())){
                     if(!pathRead){persistent(false,c);pathRead=true;}
                     rig.begin(view);subject=entity;log("Script camera active");
                 }else{
@@ -224,40 +253,46 @@ struct Editor {
         Status s;
         if(camera.active()){
             mask(inv,false);
-            if(input.tapped&XINPUT_GAMEPAD_RIGHT_THUMB)c.save(c.snapshot());
-            if(input.pressed('H',XINPUT_GAMEPAD_A))clean=!clean;
-            bool seekPad=input.pad.wButtons&XINPUT_GAMEPAD_LEFT_THUMB;
-            int horizontal=int(bool(input.tapped&XINPUT_GAMEPAD_DPAD_RIGHT))-int(bool(input.tapped&XINPUT_GAMEPAD_DPAD_LEFT));
-            int dir=input.pressed(VK_TAB)?1:seekPad?0:horizontal;
-            if(dir)rig.select((rig.mode+Modes+dir)%Modes,t);
             auto& seq=rig.seq;
-            if(input.pressed('R')&&view.valid()){rig.begin(view);clean=false;}
-            if(input.pressed('P'))persistent(!input.down(VK_SHIFT),c);
-            if(input.pressed('K',XINPUT_GAMEPAD_X)){
-                c.tell(seq.add(t.local(rig.pose))?"Camera key saved":"Key limit reached",1000);
+            if(!take.running){
+                if(input.tapped&XINPUT_GAMEPAD_RIGHT_THUMB)c.save(c.snapshot());
+                if(input.pressed('H',XINPUT_GAMEPAD_A))clean=!clean;
+                bool seekPad=input.pad.wButtons&XINPUT_GAMEPAD_LEFT_THUMB;
+                int horizontal=int(bool(input.tapped&XINPUT_GAMEPAD_DPAD_RIGHT))-int(bool(input.tapped&XINPUT_GAMEPAD_DPAD_LEFT));
+                int dir=input.pressed(VK_TAB)?1:seekPad?0:horizontal;
+                if(dir)rig.select((rig.mode+Modes+dir)%Modes,t);
+                if(input.pressed('R')&&view.valid()){rig.begin(view);clean=false;}
+                if(input.pressed('P'))persistent(!input.down(VK_SHIFT),c);
+                if(input.pressed('K',XINPUT_GAMEPAD_X)){
+                    c.tell(seq.add(t.local(rig.pose))?"Camera key saved":"Key limit reached",1000);
+                }
+                if(input.pressed(VK_DELETE)){
+                    if(input.down(VK_CONTROL))seq.keys.clear();
+                    else seq.erase();
+                    seq.playing=false;rig.path=false;rig.select(Free,t);
+                }
+                int seekDir=int(input.pressed(VK_OEM_6))-int(input.pressed(VK_OEM_4))+(seekPad?horizontal:0);
+                if(seekDir){
+                    seq.go(seq.cursor+seekDir*(input.down(VK_SHIFT)?.25f:1.f));
+                    rig.path=!seq.keys.empty();
+                }
+                if(input.pressed(VK_SPACE,XINPUT_GAMEPAD_Y)){
+                    if(seq.toggle())rig.path=true;
+                    else c.tell("Set keys at two different times");
+                }
+                auto move=input.movement();
+                rig.update(t,move,dt,input.down(VK_SHIFT)?12.f:input.down(VK_CONTROL)?1.f:4.f);
             }
-            if(input.pressed(VK_DELETE)){
-                if(input.down(VK_CONTROL))seq.keys.clear();
-                else seq.erase();
-                seq.playing=false;rig.path=false;rig.select(Free,t);
-            }
-            int seekDir=int(input.pressed(VK_OEM_6))-int(input.pressed(VK_OEM_4))+(seekPad?horizontal:0);
-            if(seekDir){
-                seq.go(seq.cursor+seekDir*(input.down(VK_SHIFT)?.25f:1.f));
-                rig.path=!seq.keys.empty();
-            }
-            if(input.pressed(VK_SPACE,XINPUT_GAMEPAD_Y)){
-                if(seq.toggle())rig.path=true;
-                else c.tell("Set keys at two different times");
-            }
-            auto move=input.movement();
-            rig.update(t,move,dt,input.down(VK_SHIFT)?12.f:input.down(VK_CONTROL)?1.f:4.f);
-            auto shot=rig.pose;
+            auto shot=take.running?take.sample(dt):rig.pose;
+            if(take.running&&take.hold>.7f){take.finish(c);leave(c);return {};}
             if(!shot.valid()||(shot.p-pos).norm()>95||!camera.update(vec(shot.p),vec(shot.r),shot.fov)){
                 leave(c);c.tell("Camera released. Check distance to subject.");
+            }else if(!verify(inv,shot,now)){
+                log("Camera verification failed. Restoring gameplay.");
+                leave(c);c.tell("Game camera override. Director released.");
             }else{
                 view=shot;
-                s.live=true;s.clean=clean;s.mode=rig.mode;s.path=rig.path;
+                s.live=true;s.clean=clean||take.running;s.mode=rig.mode;s.path=rig.path;
                 s.lens=shot.fov;s.roll=shot.r.y;s.running=seq.playing;s.time=seq.cursor;
                 for(auto& k:seq.keys)s.marks.push_back(k.time);
             }
