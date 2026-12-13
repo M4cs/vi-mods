@@ -9,10 +9,11 @@ Small HUD mods for **Grand Theft Auto VI** story mode on [Vodka](https://github.
 | [Coastline.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Coastline.zip) | Simple and Large vehicle instruments | **F3** |
 | [Meridian.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Meridian.zip) | Holographic GPS guidance | **F4** |
 | [ScooterPreview.zip](https://github.com/M4cs/vi-mods/releases/latest/download/ScooterPreview.zip) | 317 vehicle previews in Scooter Bros | Automatic |
+| [Pinpoint.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Pinpoint.zip) | Experimental fix for repeated map confirmations | Automatic |
 
 ## Install
 
-1. Close the game. Download the ZIPs you want. Each ZIP includes **ViCore.dll**. To install only one feature, download just its ZIP. To install all three, use all three ZIPs from the same release.
+1. Close the game. Download the ZIPs you want. The three HUD ZIPs include **ViCore.dll**. Pinpoint runs alone. To install only one feature, download just its ZIP. Use ZIPs from the same release when combining mods.
 2. Extract the contents directly into the `mods` folder beside `vodka.exe`. Keep the `ScooterPreview` folder beside `ScooterPreview.dll`. Keep one copy of ViCore. Update or remove pre-ViCore copies of Coastline and ScooterPreview. Back up any custom `Paint.ini` before upgrading.
 3. Start Vodka with native mods enabled. Open one menu at a time. Use the D-pad or left stick to adjust settings and **B** to close.
 
@@ -55,6 +56,10 @@ Highlight a vehicle in the Scooter Bros list to see its model in the upper right
 </p>
 
 [Selection, in-game photos and paint](mods/ScooterPreview/)
+
+## Pinpoint
+
+The [standalone waypoint test build](mods/Pinpoint/) checks the location returned for an empty spot on the map against the game’s cursor projection. It has no overlay. See the guide for diagnostics and limitations.
 
 ## Development
 

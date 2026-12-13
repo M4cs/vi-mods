@@ -12,7 +12,7 @@ python tools/package.py
 python tools/check_packages.py dist
 ```
 
-DLLs land in `build/Release`. The offline tests load the dashboard host and Meridian in a test process, simulate telemetry and GPS routes, and render each vehicle card. To check the profile against a local game executable, run `build\Release\Check.exe` with its full path as the first argument. The optional check reads the file without starting the game.
+DLLs land in `build/Release`. The offline tests load the dashboard host and Meridian in a test process, simulate telemetry and GPS routes, and render each vehicle card. To check the profile against a local game executable, run `build\Release\Check.exe` with its full path as the first argument. For the map, run `build\Release\CheckPinpoint.exe` with the same path. These optional checks read the file without starting the game.
 
 The packager verifies each ZIP and writes `dist/SHA256SUMS.txt`. Compare a download with its corresponding line using `Get-FileHash .\Meridian.zip -Algorithm SHA256`. The [Windows workflow](../.github/workflows/release.yml) runs on every push to `master`. Each successful run publishes a separate release tagged `build-<run>.<attempt>` at the pushed commit. Stable asset names keep the download links working.
 
@@ -20,7 +20,7 @@ The packager verifies each ZIP and writes `dist/SHA256SUMS.txt`. Compare a downl
 
 1. Create `mods/Example/README.md`, the source files and a `CMakeLists.txt` defining `add_library(Example SHARED example.cpp)`. Match the DLL target and folder names exactly. The top-level build discovers each mod directory automatically.
 2. Place any required runtime files under `mods/Example/assets/` in their intended layout relative to the mods folder. Keep personal settings, test data, game files and build products out. Review the files staged for Git.
-3. If the mod requires other DLLs, list all of them in [dependencies.json](../tools/dependencies.json). Each feature lists ViCore as its only dependency. The package test loads the runtime and each feature in isolation. Add new exported interfaces to the test as needed. Common headers live in `shared/`.
+3. If the mod requires other DLLs, list all of them in [dependencies.json](../tools/dependencies.json). The HUD mods list ViCore. Pinpoint runs independently. The package test loads the runtime and each feature in isolation. Add new exported interfaces to the test as needed. Common headers live in `shared/`.
 4. Register offline tests with CMake `add_test`. Build, test, then inspect `dist/Example.zip`. It includes the DLL, the mod guide named `Example.md`, notices and runtime assets.
 5. Add a preview to `docs/previews/` and a download link to the [main README](../README.md). Push to `master` to publish.
 

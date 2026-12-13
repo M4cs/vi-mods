@@ -1,0 +1,8 @@
+add_library(Pinpoint SHARED plugin.cpp)
+target_link_libraries(Pinpoint PRIVATE vise_offline_core)
+target_compile_definitions(Pinpoint PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+
+add_executable(CheckPinpoint check.cpp)
+target_link_libraries(CheckPinpoint PRIVATE vise_offline_core)
+target_compile_definitions(CheckPinpoint PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+add_test(NAME MapWaypoint COMMAND CheckPinpoint)

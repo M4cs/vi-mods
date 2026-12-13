@@ -12,11 +12,14 @@ exports = {
     "Coastline": ("CoastlineDrawV1",),
     "Meridian": ("MeridianFrameV1", "MeridianTickV1"),
     "ScooterPreview": ("ScooterFrameV1",),
+    "Pinpoint": (),
 }
 
 
 def check(folder, selected):
-    names = {"ViCore", *selected}
+    names = set(selected)
+    if names - {"Pinpoint"}:
+        names.add("ViCore")
     actual = {f.stem for f in folder.glob("*.dll")}
     assert actual == names, (names, actual)
     libs = [ctypes.WinDLL(str(folder / (n + ".dll"))) for n in sorted(names)]
@@ -44,7 +47,11 @@ if __name__ == "__main__":
             with tempfile.TemporaryDirectory() as temp:
                 for mod in selected:
                     with zipfile.ZipFile(out / (mod + ".zip")) as z:
-                        assert z.testzip() is None and z.read("ViCore.dll") == shared
+                        assert z.testzip() is None
+                        if mod == "Pinpoint":
+                            assert "ViCore.dll" not in z.namelist()
+                        else:
+                            assert z.read("ViCore.dll") == shared
                         z.extractall(temp)
                 subprocess.run([sys.executable, "-I", str(Path(__file__).resolve()), "--check", *selected],
                                cwd=temp, check=True, timeout=30)
