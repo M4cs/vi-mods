@@ -22,7 +22,7 @@ jobs:
       - name: Build mods and offline tests
         run: cmake --build build --config Release --parallel 4
 
-      - name: Check fitment, dashboard, GPS, map picks and vehicle cards
+      - name: Check Director, fitment, dashboard, GPS, map picks and vehicle cards
         run: ctest --test-dir build -C Release --output-on-failure
 
       - name: Package and verify all mods

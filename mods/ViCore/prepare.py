@@ -16,7 +16,10 @@ def part(start,end):
 assert 'DllMain' in part(4655,4655) and 'Core core(' in part(4143,4143)
 profile=json.loads(read('profiles/1.0.2.1.json'))
 profile['hooks']={k:profile['hooks'][k] for k in ['script_tick','script_context']}
-wanted=set("""ACTIVATE_PHYSICS GET_GAME_TIMER DISABLE_CONTROL_ACTION PLAYER_PED_ID IS_PED_SITTING_IN_ANY_VEHICLE IS_PED_ON_FOOT GET_VEHICLE_PED_IS_USING
+wanted=set("""CREATE_CAMERA DOES_CAM_EXIST SET_CAM_COORD SET_CAM_ROT SET_CAM_FOV SET_CAM_ACTIVE RENDER_SCRIPT_CAMS DESTROY_CAM
+GET_GAMEPLAY_CAM_COORD GET_GAMEPLAY_CAM_FOV IS_GAMEPLAY_CAM_RENDERING GET_ENTITY_ROTATION IS_CAM_RENDERING
+IS_SCREEN_FADED_OUT GET_FINAL_RENDERED_CAM_COORD GET_FINAL_RENDERED_CAM_ROT GET_FINAL_RENDERED_CAM_FOV
+ACTIVATE_PHYSICS GET_GAME_TIMER DISABLE_CONTROL_ACTION PLAYER_PED_ID IS_PED_SITTING_IN_ANY_VEHICLE IS_PED_ON_FOOT GET_VEHICLE_PED_IS_USING
 GET_PED_IN_VEHICLE_SEAT GET_ENTITY_MODEL GET_ENTITY_SPEED GET_ENTITY_SPEED_VECTOR
 GET_VEHICLE_ENVEFF_SCALE GET_VEHICLE_ENGINE_HEALTH _GET_VEHICLE_PETROL_CAPACITY_AND_LEVEL
 _IS_VEHICLE_ANY_TYRE_BURST IS_VEHICLE_IN_BURNOUT IS_PED_RUNNING_MOBILE_PHONE_TASK
@@ -113,8 +116,11 @@ assert ov.count("        draw_overlay_ui();")==1
 ov=ov.replace('namespace vise::core {', '#include "frame_host.h"\nnamespace vise::core {',1)
 ov=ov.replace('        draw_overlay_ui();','''        coast::banner::sampleCorner(device_.Get(),command_list_.Get(),back_buffer,
             fence_.Get(),next_fence_value_.load(std::memory_order_acquire)+1u);
+        director_host::video(this,device_.Get(),command_list_.Get(),back_buffer,
+            fence_.Get(),next_fence_value_.load(std::memory_order_acquire)+1u,
+            io.DisplaySize.x,io.DisplaySize.y);
         draw_overlay_ui();
-        scooter_host::frame(this,device_.Get(),command_list_.Get(),back_buffer,
+        if(!director_host::exclusive) scooter_host::frame(this,device_.Get(),command_list_.Get(),back_buffer,
             fence_.Get(),next_fence_value_.load(std::memory_order_acquire)+1u,
             io.DisplaySize.x,io.DisplaySize.y);''')
 (out/'frame_host.h').write_bytes(Path(__file__).with_name('frame_host.h').read_bytes())

@@ -6,6 +6,7 @@ Independent mods for **Grand Theft Auto VI** story mode on [Vodka](https://githu
 
 | Download | What it adds | Controls |
 | --- | --- | --- |
+| [Director.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Director.zip) | Live cinematic camera, keyframes and rolling 30-second clips | **F11** / **F12** |
 | [Fitment.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Fitment.zip) | Per-car suspension, camber, offset and wheel size | **F1** |
 | [Coastline.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Coastline.zip) | Simple and Large vehicle instruments | **F3** |
 | [Meridian.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Meridian.zip) | Holographic GPS guidance | **F4** |
@@ -14,7 +15,7 @@ Independent mods for **Grand Theft Auto VI** story mode on [Vodka](https://githu
 
 ## Install
 
-1. Close the game. Download the ZIPs you want. The four overlay ZIPs include **ViCore.dll**. Pinpoint runs alone. To install only one feature, download just its ZIP. Use ZIPs from the same release when combining mods.
+1. Close the game. Download the ZIPs you want. The five overlay ZIPs include **ViCore.dll**. Pinpoint runs alone. To install only one feature, download just its ZIP. Use ZIPs from the same release when combining mods.
 2. Extract the contents directly into the `mods` folder beside `vodka.exe`. Keep the `ScooterPreview` folder beside `ScooterPreview.dll`. Keep one copy of ViCore. Update or remove pre-ViCore copies of Coastline and ScooterPreview. Back up any custom `Paint.ini` before upgrading.
 3. Start Vodka with native mods enabled. Open one menu at a time. Use the D-pad or left stick to adjust settings and **B** to close.
 
@@ -23,6 +24,14 @@ For AmericasLauncher source builds, paste this path into File Explorer.
 ```text
 %LOCALAPPDATA%\AmericasLauncher\sources\vodka\target\release\mods
 ```
+
+## Director
+
+Press **F11** for six live camera rigs and subject-relative keyframes. **F12** exports up to 30 seconds of silent video. Stop and press **Shift + F12** to review and trim the buffered clip. Camera changes apply during filming. **Alt + F12** saves a PNG at the full game output resolution. The supported Vodka build also triggers this from Photo Studio.
+
+[![Director camera and clip review timelines](docs/previews/director.png)](mods/Director/)
+
+[Controls, capture settings and limitations](mods/Director/)
 
 ## Fitment
 

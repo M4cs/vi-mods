@@ -3,6 +3,7 @@
 #include "hologram.h"
 #include <iostream>
 #include "../Fitment/menu.h"
+#include "../Director/timeline.h"
 #include <objidl.h>
 #include <gdiplus.h>
 #pragma comment(lib,"gdiplus.lib")
@@ -74,7 +75,7 @@ static void check(const wchar_t* exe){
     auto profile=parse_profile_json(profileJSON);
     auto db=parse_native_map_json(nativeJSON);
     REQUIRE(profile.error==ProfileError::none);
-    REQUIRE(db.error==NativeMapError::none && db.entries.size()==38);
+    REQUIRE(db.error==NativeMapError::none && db.entries.size()==55);
     XINPUT_GAMEPAD p{};
     p.wButtons=XINPUT_GAMEPAD_A|XINPUT_GAMEPAD_DPAD_LEFT;
     REQUIRE(decode(p)==(Accept|Left));
@@ -120,7 +121,7 @@ static void check(const wchar_t* exe){
         REQUIRE(!memcmp(bytes.data()+0x24ef650,storage,sizeof storage));
         configure(GetModuleHandle(nullptr),base);REQUIRE(transmission&&customization&&powertrain);
         transmission=false;
-        puts("Profile, script context, script tick, gearbox checks and 38/38 native identities matched.");
+        puts("Profile, script context, script tick, gearbox checks and 55/55 native identities matched.");
     }
     NativeRegistry reg;
     for(auto& e:db.entries)REQUIRE(reg.register_native(e.hash,fake,(void*)e.hash,e.name)==VISE_OK);
@@ -367,12 +368,21 @@ static void reel(bool film){
     }
     FILE* file=film?fopen("motion.bgra","wb"):nullptr;
     nav::Motion motion;
-    for(int frame=-2;frame<(film?420:0);++frame){
+    for(int frame=-3;frame<(film?420:0);++frame){
         pixels=base;
         ImGui::NewFrame();
         auto canvas=navCanvas(false,0);
         nav::Options cfg;
-        if(frame==-2){
+        if(frame==-3){
+            director::Status status;
+            status.live=true;status.running=true;status.path=true;status.time=7.45f;status.seconds=24.6f;
+            status.lens=42;status.roll=-.07f;status.marks={0,3,6,10,15,20,26,30};
+            auto preview=canvas;preview.w=960;preview.h=220;
+            director::draw(preview,status,.88f);
+            preview.h=390;status.review=true;status.running=false;status.time=12.5f;status.marks.clear();
+            status.in=4.0f;status.out=23.8f;
+            director::draw(preview,status,.88f);
+        }else if(frame==-2){
             fit::View demo;
             demo.plate="COAST 01";demo.ready=true;demo.dirty=true;
             demo.note="Live preview. Save to keep this setup.";
@@ -422,7 +432,7 @@ static void reel(bool film){
 
         if(frame<0){
             Gdiplus::Bitmap bmp(W,H,W*4,PixelFormat32bppARGB,(BYTE*)pixels.data());
-            REQUIRE(bmp.Save(frame==-2?L"Fitment.png":L"Meridian.png",&png,nullptr)==Gdiplus::Ok);
+            REQUIRE(bmp.Save(frame==-3?L"Director.png":frame==-2?L"Fitment.png":L"Meridian.png",&png,nullptr)==Gdiplus::Ok);
         }else REQUIRE(file&&fwrite(pixels.data(),4,pixels.size(),file)==pixels.size());
     }
     if(file)fclose(file);

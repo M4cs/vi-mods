@@ -9,6 +9,7 @@
 #include <cstdio>
 #include "navigation_host.h"
 #include "banner.h"
+namespace director_host {bool exclusive=false;}
 extern "C" __declspec(dllexport) unsigned ViFrameHostV1(){return 1;}
 namespace coast {
 using namespace vise::natives;
@@ -192,8 +193,24 @@ static Sample sample(){
     return s;
 }
 using FitTick=bool(*)(U,U,U,U,float,bool);
-static std::atomic<nav::Frame> fitFrame{};
+static std::atomic<nav::Frame> fitFrame{},directorFrame{};
+static std::atomic<bool> otherMenu{};
 static void VISE_CALL tick(void*,double){
+    using Director=void(*)(const vise_host_api_v1*,bool);
+    static Director director=nullptr;
+    static U nextDirector=0;
+    if(!director&&GetTickCount64()>=nextDirector){
+        nextDirector=GetTickCount64()+1200;
+        if(auto mod=GetModuleHandleW(L"Director.dll")){
+            auto screen=reinterpret_cast<nav::Frame>(GetProcAddress(mod,"DirectorFrameV1"));
+            auto run=reinterpret_cast<Director>(GetProcAddress(mod,"DirectorTickV1"));
+            if(screen&&run){
+                director=run;directorFrame.store(screen);
+                game.host().log(VISE_LOG_INFO,"Director camera and recorder connected");
+            }
+        }
+    }
+    if(director&&navApi)director(navApi,otherMenu.load());
     static FitTick fitTick=nullptr;
     static U nextFit=0;
     if(!fitTick&&GetTickCount64()>=nextFit){
@@ -243,7 +260,7 @@ static void VISE_CALL tick(void*,double){
 }
 vise_status_t VISE_CALL start(const vise_host_api_v1* host,vise_plugin_info_v1* info){
     vise::Host api(host);
-    if(auto r=vise::fill_info(info,"ViCore","1.1.0","ViCore");r!=VISE_OK)return r;
+    if(auto r=vise::fill_info(info,"ViCore","1.2.0","ViCore");r!=VISE_OK)return r;
     navApi=host;
     game.bind(api);
     api.log(VISE_LOG_INFO,transmission?"ViCore gearbox profile ready":"ViCore direction fallback");
@@ -259,6 +276,11 @@ void draw(){
         retry=now+1000;
         if(auto mod=GetModuleHandleW(L"Coastline.dll"))
             dash=reinterpret_cast<Dashboard>(GetProcAddress(mod,"CoastlineDrawV1"));
+    }
+    director_host::exclusive=false;
+    if(auto frame=directorFrame.load()){
+        auto canvas=navCanvas(otherMenu.load(),0);
+        if(frame(&canvas)){director_host::exclusive=true;return;}
     }
     bool busy=false,watch=false;
     if(dash){
@@ -276,6 +298,8 @@ void draw(){
         auto c=navCanvas(busy||route,menu&&!busy&&!route?readController(now):0);
         menu=frame(&c);
         if(menu)padUntil.store(now+145);
+        busy|=menu;
     }
+    otherMenu.store(busy||route);
 }
 }
