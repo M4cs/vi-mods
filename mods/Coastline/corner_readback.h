@@ -50,7 +50,8 @@ struct Readback {
             heap.Type=D3D12_HEAP_TYPE_READBACK;heap.CreationNodeMask=heap.VisibleNodeMask=1;
             D3D12_RESOURCE_DESC d{};
             d.Dimension=D3D12_RESOURCE_DIMENSION_BUFFER;
-            d.Width=size;d.Height=d.DepthOrArraySize=d.MipLevels=d.SampleDesc.Count=1;
+            d.Width=size;d.Height=d.SampleDesc.Count=1;
+            d.DepthOrArraySize=d.MipLevels=1;
             d.Layout=D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
             Microsoft::WRL::ComPtr<ID3D12Resource> fresh;
             if(FAILED(dev->CreateCommittedResource(&heap,D3D12_HEAP_FLAG_NONE,&d,

@@ -40,7 +40,7 @@ Set a waypoint and a floating arrow follows the GPS route above the road. Adjust
 
 ## ScooterPreview
 
-Highlight a vehicle in the Scooter Bros list to see its model in the upper right. The preview uses the phone's focused entry and vehicle model hash. Stock illustrations are included for 317 models. You can assign separate images or paint to individual entries, including two copies of the same model.
+Highlight a vehicle in the Scooter Bros list to see its model in the upper right. The preview uses the phone's focused entry and vehicle model hash. Stock illustrations are included for 317 models. For an optional in-game photo, press **F2** on the row, close the phone, frame your vehicle and press **F2** again. **Shift + F2** arms a one-time automatic photo when you enter a matching model and park in third person for three seconds with Coastline 1.3.2 or later. **Ctrl + F2** cancels. You can assign separate images or paint to individual entries, including two copies of the same model.
 
 <p>
   <img src="docs/previews/comet.png" alt="Comet S2 card" width="32%">
@@ -48,7 +48,7 @@ Highlight a vehicle in the Scooter Bros list to see its model in the upper right
   <img src="docs/previews/growler.png" alt="Growler card" width="32%">
 </p>
 
-[Selection, custom images and paint](mods/ScooterPreview/)
+[Selection, in-game photos and paint](mods/ScooterPreview/)
 
 ## Development
 

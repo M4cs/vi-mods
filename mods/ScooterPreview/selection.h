@@ -13,6 +13,16 @@ constexpr Word binding=0x824b06cf; // case-sensitive UiVehicleManagement
 constexpr Addr heapSpan=0x1000000;
 constexpr Word invalid=0xffffffff;
 
+// The controller already exposes the first row during the phone's splash_delay.
+struct SplashGate {
+    uint64_t readyAt=0;
+    bool ready(bool open,uint64_t now){
+        if(!open){readyAt=0;return false;}
+        if(!readyAt)readyAt=now+1000;
+        return now>=readyAt;
+    }
+};
+
 struct Selection {
     uint64_t model=0;
     Word vehicle=invalid,focus=invalid,section=invalid;

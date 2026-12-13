@@ -25,7 +25,7 @@ IS_THIS_MODEL_A_QUADBIKE _IS_CUTSCENE_PLAYING IS_VEHICLE_ON_ALL_WHEELS
 _GET_NUM_AVAILABLE_VEHICLE_GEARS IS_VEHICLE_TYRE_BURST
 IS_WAYPOINT_ACTIVE _GET_WAYPOINT_COORDS _GET_POINTS_COUNT_OF_ROUTE_IN_GPS_SLOT
 _GET_POINT_OF_ROUTE_IN_GPS_SLOT _HAS_ROUTE_IN_GPS_SLOT _GET_RENDER_ROUTE_IN_GPS_SLOT
-GET_GAMEPLAY_CAM_ROT GET_ENTITY_COORDS""".split())
+GET_GAMEPLAY_CAM_ROT _IS_IN_FULL_FIRST_PERSON_MODE GET_ENTITY_COORDS""".split())
 db=json.loads(read('profiles/natives.1.0.2.1.json'))
 db['natives']=[n for n in db['natives'] if n['name'].split('::')[-1] in wanted]
 assert len(db['natives'])==len(wanted), wanted-{n['name'].split('::')[-1] for n in db['natives']}

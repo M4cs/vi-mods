@@ -5,6 +5,7 @@
 #include <mutex>
 #include <memory>
 #include <utility>
+#include "photo.h"
 namespace preview_gpu {
 using Microsoft::WRL::ComPtr;
 using Canvas=bool (*)(void*,const unsigned char*,unsigned);
@@ -12,9 +13,9 @@ struct Card {
     vector<uint8_t> rgba;
     const Model* model=nullptr;
 };
-shared_ptr<Card> makeCard(fs::path dir,const Model& m,uint32_t vehicle){
+shared_ptr<Card> makeCard(fs::path dir,const Model& m,uint32_t vehicle,const wstring& caption={}){
     Surface s(504,327);
-    if(!drawCard(s,dir,m,vehicle))return {};
+    if(!drawCard(s,dir,m,vehicle,caption))return {};
     auto c=make_shared<Card>();c->model=&m;
     c->rgba.resize(504*327*4);
     // GDI+ outputs premultiplied BGRA. ImGui's shader expects straight RGBA.
@@ -27,6 +28,7 @@ shared_ptr<Card> makeCard(fs::path dir,const Model& m,uint32_t vehicle){
     return c;
 }
 struct Stream {
+    PhotoSource source;
     mutex guard;
     shared_ptr<Card> active,uploaded;
     ULONGLONG stamp=0;

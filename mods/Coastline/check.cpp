@@ -65,7 +65,7 @@ static void check(const wchar_t* exe){
     auto profile=parse_profile_json(profileJSON);
     auto db=parse_native_map_json(nativeJSON);
     REQUIRE(profile.error==ProfileError::none);
-    REQUIRE(db.error==NativeMapError::none && db.entries.size()==34);
+    REQUIRE(db.error==NativeMapError::none && db.entries.size()==35);
     XINPUT_GAMEPAD p{};
     p.wButtons=XINPUT_GAMEPAD_A|XINPUT_GAMEPAD_DPAD_LEFT;
     REQUIRE(decode(p)==(Accept|Left));
@@ -109,7 +109,7 @@ static void check(const wchar_t* exe){
         REQUIRE(ctx.ok && ctx.rva(script_context_locate_step).has_value());
         configure(GetModuleHandle(nullptr),base);REQUIRE(transmission);
         transmission=false;
-        puts("Profile, script context, script tick, gearbox checks and 34/34 native identities matched.");
+        puts("Profile, script context, script tick, gearbox checks and 35/35 native identities matched.");
     }
     NativeRegistry reg;
     for(auto& e:db.entries)REQUIRE(reg.register_native(e.hash,fake,(void*)e.hash,e.name)==VISE_OK);
@@ -155,6 +155,21 @@ static void check(const wchar_t* exe){
     turn.advance({0,-3.13f,true},.016f,.12f);REQUIRE(fabsf(turn.az)>3.12f);
     puts("Meridian DLL connected. Reversed GPS route, arrival, corner, look-ahead, yaw, seam and fade checks passed.");
     REQUIRE(latest.face==Sport && latest.rpm==3425 && latest.speed==20 && lamps(latest,10)==15);
+    {
+        auto old=latest;
+        U model=0,ride=0;
+        bool parked=false;
+        auto canCapture=[&](){return CoastlineDriveV1(&model,&ride,&parked)&&parked;};
+        latest.time=GetTickCount64();
+        REQUIRE(!canCapture()&&model==id("emerus")&&ride!=0);
+        latest.speed=0;REQUIRE(canCapture());
+        latest.phone=true;REQUIRE(!canCapture());latest.phone=false;
+        latest.firstPerson=true;REQUIRE(!canCapture());latest.firstPerson=false;
+        latest.queue=true;REQUIRE(!canCapture());latest.queue=false;
+        latest.cinema=true;REQUIRE(!canCapture());latest.cinema=false;
+        latest.time-=400;REQUIRE(!canCapture());
+        latest=old;
+    }
     REQUIRE(velocity(20,true)==72 && velocity(20,false)==45);
     PauseClock timer;
     REQUIRE(!timer.paused(12,500)&&timer.paused(12,670)&&!timer.paused(13,700));

@@ -1,6 +1,7 @@
 #pragma once
 #include <vise/process_scanner.hpp>
 #include "selection.h"
+#include "shutter.h"
 
 namespace scooter {
 inline bool profileMatches(Addr base){
@@ -27,6 +28,8 @@ inline void runSelection(preview_gpu::Stream& stream,const Catalog& cars,const f
     if(!base){log(dir,"No supported Scarlett 1.0.2.1 phone profile. Preview disabled.");return;}
     log(dir,"Native profile verified. Waiting for UiVehicleManagement.");
     Reader reader;
+    SplashGate splash;
+    preview_gpu::Shutter shutter;
     Selection previous{};
     shared_ptr<preview_gpu::Card> card;
     bool bound=false,screenSeen=false,ownerSeen=false;
@@ -35,6 +38,12 @@ inline void runSelection(preview_gpu::Stream& stream,const Catalog& cars,const f
         if(type&&!bound){log(dir,"Vehicle-management binding registered.");bound=true;}
         Heap heap{type?at<Addr>(base+0xabce1e8):0};
         auto selected=reader.poll(heap,type,GetTickCount64());
+        auto now=GetTickCount64();
+        bool ready=splash.ready(reader.hasScreen,now);
+        auto visible=ready&&card&&selected==previous?card->model:nullptr;
+        if(shutter.update(stream.source,dir,visible,selected.vehicle,reader.hasScreen,now,log)){
+            previous={};card.reset();
+        }
         if(reader.hasScreen&&!screenSeen){log(dir,"Main vehicle list detected.");screenSeen=true;}
         if(reader.hasController&&!ownerSeen){log(dir,"Vehicle controller located.");ownerSeen=true;}
         if(selected!=previous){
@@ -55,7 +64,12 @@ inline void runSelection(preview_gpu::Stream& stream,const Catalog& cars,const f
                 if(reader.poll(heap,type,GetTickCount64())!=selected){previous={};card.reset();continue;}
             }
         }
-        stream.publish(card);
-        Sleep(reader.hasScreen?25:100);
+        bool hint=shutter.notice && now<shutter.noticeUntil;
+        if(reader.hasScreen){
+            // Do not let a confirmation obscure a newly focused row or bypass the splash.
+            if(!ready||!selected||selected.vehicle!=shutter.vehicle)hint=false;
+            stream.publish(ready?(hint?shutter.notice:card):nullptr);
+        }else stream.publish(hint?shutter.notice:nullptr);
+        Sleep(reader.hasScreen||shutter.target?16:100);
     }
 }

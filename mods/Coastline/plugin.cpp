@@ -20,6 +20,16 @@ static std::wstring ini;
 static Settings opt;
 static std::mutex guard;
 static Sample latest;
+// Optional snapshot for ScooterPreview. The caller never invokes game natives.
+extern "C" __declspec(dllexport) bool CoastlineDriveV1(U* model,U* ride,bool* parked){
+    std::lock_guard lock(guard);
+    if(!model||!ride||!parked||!latest.time||GetTickCount64()-latest.time>350)return false;
+    *model=latest.model;
+    *ride=latest.ride;
+    *parked=latest.face!=Hidden && !latest.firstPerson && !latest.cinema && !latest.phone && !latest.queue &&
+        latest.speed>=0 && latest.speed<0.25f;
+    return true;
+}
 static Grip grip;
 static Alerts alerts;
 static Handle current;
@@ -115,6 +125,7 @@ static Sample sample(){
     s.speed=game.try_call<float>(ENTITY::GET_ENTITY_SPEED,v).value_or(-1);
     if(!(s.speed>=0 && s.speed<300))return s;
     s.face=face;
+    if(s.speed<0.25f)s.firstPerson=game.try_call<bool>(CAMERA::_IS_IN_FULL_FIRST_PERSON_MODE).value_or(true);
     s.forward=game.call<vise::Vec3>(ENTITY::GET_ENTITY_SPEED_VECTOR,v,true).y;
     s.rpm=game.try_call<float>(VEHICLE::GET_VEHICLE_ENVEFF_SCALE,v).value_or(-1);
     if(!(s.rpm>=0 && s.rpm<30000))s.rpm=-1;
@@ -159,7 +170,7 @@ static void VISE_CALL tick(void*,double){
 }
 vise_status_t VISE_CALL start(const vise_host_api_v1* host,vise_plugin_info_v1* info){
     vise::Host api(host);
-    if(auto r=vise::fill_info(info,"Coastline","1.3.1","Coastline");r!=VISE_OK)return r;
+    if(auto r=vise::fill_info(info,"Coastline","1.3.2","Coastline");r!=VISE_OK)return r;
     navApi=host;
     game.bind(api);
     api.log(VISE_LOG_INFO,transmission?"Coastline gearbox profile ready":"Coastline direction fallback");

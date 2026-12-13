@@ -46,7 +46,7 @@ struct Sample {
     Face face=Hidden;
     float speed=0,forward=0,rpm=-1,limit=0,health=-1,fuel=-1;
     int gear=unknown;
-    bool popped=false,slip=false,phone=false,queue=false,cinema=false;
+    bool popped=false,slip=false,phone=false,queue=false,cinema=false,firstPerson=false;
 };
 inline int velocity(float mps,bool km){return int(std::lround(mps*(km?3.6:2.236936292))); }
 inline float tank(float available,float capacity){

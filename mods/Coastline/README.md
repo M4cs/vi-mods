@@ -1,4 +1,4 @@
-# Coastline 1.3.1 · Driving HUD
+# Coastline 1.3.2 · Driving HUD
 
 Windows x64 • Vodka v0.7.0 • GTA VI Scarlett 1.0.2.1 • Offline story mode
 
@@ -62,7 +62,7 @@ Keep the optional Meridian.dll beside Coastline.dll for top-center GPS guidance.
 
 ## ScooterPreview compatibility
 
-Coastline 1.3.1 keeps the shared frame callback for ScooterPreview 1.2. Leave both DLL names intact. The dashboard runs on its own if either optional mod is absent.
+Coastline 1.3.2 shares its frame callback with ScooterPreview. ScooterPreview 1.4 also uses the current model, ride and parking status for optional Shift + F2 photos. Leave both DLL names intact. The dashboard runs on its own if either optional mod is absent.
 
 ## Compatibility and removal
 

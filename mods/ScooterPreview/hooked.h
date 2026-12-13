@@ -9,7 +9,7 @@ HMODULE self;
 atomic<Stream*> channel{nullptr};
 void logLine(const fs::path& dir,const char* msg){
     ofstream log(dir.parent_path()/L"ScooterPreview.log",ios::app);
-    log<<"[1.3] "<<msg<<"\n";
+    log<<"[1.4] "<<msg<<"\n";
 }
 void watch(fs::path dir){
     auto db=loadModels(dir);
@@ -58,7 +58,7 @@ extern "C" __declspec(dllexport) void ScooterFrameV1(ID3D12Device* dev,ID3D12Gra
     ID3D12Fence* fence,UINT64 signal,void* context,preview_gpu::Canvas canvas) noexcept{
     auto stream=channel.load();
     if(!stream)return;
-    try{stream->show(context,canvas);}catch(...){}
+    try{stream->source.record(dev,list,rt,fence,signal);stream->show(context,canvas);}catch(...){}
 }
 BOOL WINAPI DllMain(HINSTANCE h,DWORD reason,LPVOID){
     if(reason==DLL_PROCESS_ATTACH){
