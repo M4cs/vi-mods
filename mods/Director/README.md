@@ -54,6 +54,12 @@ The six rigs are Free camera, Chase, Roller, Orbit, Drone and Track subject. The
 
 Keyframes store angles, lens and position relative to the current subject. Two or more keys enable playback. Keys ease into each pose. Exterior shots aimed at the subject use an arc to avoid crossing the cabin. A project holds up to 64 keys across 30 seconds. P replaces the local file `Director/Sequence.txt`, which loads automatically on the next camera session after launch.
 
+## Repeat a 360° orbit
+
+Director.zip includes `Director/Presets/Fitment360.txt`. Back up any current `Director/Sequence.txt` and copy the preset to that filename. The preset uses four 4.5-second arcs, a 32° field of view and a 6.8 m radius. Park on level ground with at least 7 m of clearance from the centre of the car in every direction.
+
+Press **F11**, **Shift + P**, then **Shift + Space**. Keep the game focused and wait for the saved confirmation. Press **F11** to return to gameplay. Use the same preset on another vehicle to match angles across locations. The MP4 and its CSV share a filename under `Director/Clips`. The preset works without Fitment.
+
 ## Parked shots and Fitment
 
 Use the bundled ViCore for the scripted camera. Director checks the rendered position and field of view, retries a lost camera and returns to gameplay if the requested view stays unavailable for 2.2 seconds.

@@ -27,7 +27,7 @@ For AmericasLauncher source builds, paste this path into File Explorer.
 
 ## Director
 
-Press **F11** for six live camera rigs and subject-relative keyframes. **F12** exports up to 30 seconds of silent video. Stop and press **Shift + F12** to review and trim the buffered clip. Camera changes apply during filming. **Alt + F12** saves a PNG at the full game output resolution. The supported Vodka build also triggers this from Photo Studio.
+Press **F11** for six live camera rigs and subject-relative keyframes. **Shift + Space** plays and saves a sequence automatically. Try the [18-second orbit](mods/Director/README.md#repeat-a-360-orbit) to match shots across vehicles. **Shift + H** switches between the widescreen crop and full frame. **F12** exports up to 30 seconds of silent video. Stop and press **Shift + F12** to review and trim the buffered clip. Camera changes apply during filming. **Alt + F12** saves a PNG at the full game output resolution. The supported Vodka build also triggers this from Photo Studio.
 
 [![Director camera and clip review timelines](docs/previews/director.png)](mods/Director/)
 
