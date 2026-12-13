@@ -75,6 +75,47 @@ static void testSelection(const Catalog& cars){
     puts("Native binding, three sections, duplicate models, empty slot, stale row and app exit passed.");
 }
 
+static void garageFixture(const Catalog& cars){
+    auto m=modelByHash(cars,0x45f41128d3e3cce2ULL);TEST(m);
+    alignas(8) array<uint8_t,4096> memory{};
+    auto db=Addr(memory.data()),record=db+128;
+    Garage source{db+4,db,db+256,db+384,db+512};
+    put(db+4,1u);put(db+8,db+24);put(db+24,record);
+    put(record+16,56u);put(record+24,41u);put(record+32,2u);
+    put(record+36,2u);put(record+40,db+64);put(db+64,57u);put(db+68,13u);
+    auto catalog=[&](Addr p,Word offset,Word id){
+        put(p+20,1u);put(p+24,p+64);put(p+32,uint8_t(1));put(p+64,offset);
+        put(db+offset+32,id);put(db+offset+25,uint8_t(1));put(db+offset+16,db+offset+128);
+    };
+    catalog(source.kits,1024,41);put(db+1024+128+24,m->hash);
+    catalog(source.items,1536,57);
+    auto item=db+1536;
+    put(item+128+12,0xfdb508cbu);put(item+0x58,8u);put(item+0x2c,1u);
+    put(item+0x30,item+184);put(item+184,item+224);put(item+224+16,item+256);
+    put(item+0x50,item+176);put(item+176,3u);put(item+256+20,42u);
+    catalog(source.colors,2048,42);put(db+2048+128+20,0xff302010u);
+    auto sel=Selection{m->hash,56,0,2};
+    auto setup=source.read(sel);
+    TEST(setup&&setup->paint[0]==0x102030&&setup->parts.size()==2&&setup->parts[0]==13);
+    TEST(!source.read(Selection{m->hash,57,0,2})&&!source.read(Selection{123,56,0,2}));
+    put(record+36,2000u);TEST(!source.read(sel));put(record+36,2u);
+    put(source.items+33,uint8_t(1));TEST(!source.read(sel));
+    auto dir=fs::temp_directory_path()/(L"FitCheck-"+to_wstring(GetCurrentProcessId())+L"-"+to_wstring(GetTickCount64()));
+    Studio studio(dir,[](const fs::path&,const char*){});
+    TEST(studio.publish(*m,56,*setup));
+    auto key=storedName(*m,56);
+    TEST(lookup(dir,key).color==0x102030&&lookup(dir,storedName(*m,57)).color==invalid);
+    auto cache=dir/"StudioCache";
+    auto name=key+L"-"+setup->fingerprint();
+    auto png=cache/(name+L".png");
+    fs::copy_file("ScooterPreview/growler.png",png);
+    TEST(lookup(dir,key).path==png);
+    setup->parts[0]=14;
+    TEST(studio.publish(*m,56,*setup)&&lookup(dir,key).path.empty());
+    fs::remove(png);fs::remove(cache/(key+L".ref"));fs::remove(cache/(name+L".fit"));
+    fs::remove(cache/(key+L"-"+setup->fingerprint()+L".fit"));fs::remove(cache);fs::remove(dir);
+    puts("Stored ID and model cross-check, trait paint, part inventory, invalidation and stale catalog passed.");
+}
 static void checkEntryOverrides(const Catalog& cars){
     auto model=modelByHash(cars,0x45f41128d3e3cce2ULL);
     TEST(model);
@@ -138,13 +179,45 @@ static void checkEntryOverrides(const Catalog& cars){
     puts("Per-entry PNG, paint, canvas change and reuse passed.");
 }
 
-int main(){
+// Optional local integration check with a caller-provided .fit in a scratch studio.
+static void checkStudio(const Catalog& cars,const fs::path& job){
+    auto folder=fs::absolute(job).parent_path();
+    auto stem=job.stem().wstring();
+    auto id=stem.substr(0,stem.find(L'-'));
+    auto m=find_if(cars.begin(),cars.end(),[&](auto& model){return model.id==id;});
+    TEST(m!=cars.end());
+    Equipment e;
+    ifstream in(job);string version;
+    TEST(in>>version>>hex>>e.kit&&version=="v1");
+    for(auto& color:e.paint)TEST(in>>color);
+    Word value;
+    while(in>>value)e.parts.push_back(value);
+    TEST(!e.parts.empty());
+    Studio studio(folder,[](const fs::path&,const char* s){puts(s);});
+    TEST(studio.publish(*m,1,e));
+    auto key=storedName(*m,1);
+    for(int i=0;i<1800&&lookup(folder,key).path.empty();i++){
+        studio.pump();
+        if(!studio.running&&studio.jobs.empty())break;
+        Sleep(200);
+    }
+    TEST(!lookup(folder,key).path.empty());
+    Surface shot(504,327);
+    TEST(drawCard(shot,folder,*m,1));
+    gp::Bitmap out(504,327,504*4,PixelFormat32bppPARGB,shot.data);
+    constexpr CLSID png={0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0,0,0xf8,0x1e,0xf3,0x2e}};
+    TEST(out.Save((folder/(id+L"-card.png")).c_str(),&png)==gp::Ok);
+}
+
+int wmain(int argc,wchar_t** argv){
     Gdiplus::GdiplusStartupInput options;
     ULONG_PTR token{};
     TEST(Gdiplus::GdiplusStartup(&token,&options,nullptr)==Gdiplus::Ok);
     auto cars=loadModels(L"ScooterPreview");
     TEST(cars.size()>=317);
+    if(argc==3&&wstring(argv[1])==L"--studio")checkStudio(cars,argv[2]);
     testSelection(cars);
+    garageFixture(cars);
     checkEntryOverrides(cars);
     for(const auto& car:cars){
         TEST(modelByHash(cars,car.hash)==&car);

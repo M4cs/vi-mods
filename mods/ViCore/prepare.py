@@ -1,4 +1,4 @@
-"""Build a private story-mode HUD host from the pinned MIT VISE library.
+"""Build a shared story-mode HUD host from the pinned MIT VISE library.
 Only register our own tick, use the VISE DX12 HUD pass and the script scheduler.
 No general plugin loader, game UI edits, trainer, file or save hooks.
 """
@@ -25,7 +25,8 @@ IS_THIS_MODEL_A_QUADBIKE _IS_CUTSCENE_PLAYING IS_VEHICLE_ON_ALL_WHEELS
 _GET_NUM_AVAILABLE_VEHICLE_GEARS IS_VEHICLE_TYRE_BURST
 IS_WAYPOINT_ACTIVE _GET_WAYPOINT_COORDS _GET_POINTS_COUNT_OF_ROUTE_IN_GPS_SLOT
 _GET_POINT_OF_ROUTE_IN_GPS_SLOT _HAS_ROUTE_IN_GPS_SLOT _GET_RENDER_ROUTE_IN_GPS_SLOT
-GET_GAMEPLAY_CAM_ROT _IS_IN_FULL_FIRST_PERSON_MODE GET_ENTITY_COORDS""".split())
+GET_GAMEPLAY_CAM_ROT _IS_IN_FULL_FIRST_PERSON_MODE GET_ENTITY_COORDS
+_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE _GET_PURCHASABLE_PAINT_RGB""".split())
 db=json.loads(read('profiles/natives.1.0.2.1.json'))
 db['natives']=[n for n in db['natives'] if n['name'].split('::')[-1] in wanted]
 assert len(db['natives'])==len(wanted), wanted-{n['name'].split('::')[-1] for n in db['natives']}
@@ -57,7 +58,7 @@ namespace coast {
             coast::configure(g_core_module,matched_base);
             vise::offline::Core::Plugin dash(core);
             if(dash.start(&coast::start)!=VISE_OK){
-                log(VISE_LOG_ERROR,"Failed to start Coastline");
+                log(VISE_LOG_ERROR,"Failed to start ViCore");
                 return;
             }
             vise::core::Dx12ImGuiOverlay overlay{};
@@ -73,7 +74,7 @@ namespace coast {
             overlay.set_status_toggle_key(0);
             overlay.set_visible(false);
             overlay.set_status_visible(false);
-            log(VISE_LOG_INFO,"Coastline DX12 HUD installed");
+            log(VISE_LOG_INFO,"ViCore DX12 HUD installed");
 '''+part(4359,4447).replace('&ped_spawn_state','nullptr').replace('text_labels_offered ? &text_labels_state : nullptr','nullptr').replace('using worker tick loop','telemetry disabled')+'''
             uint64_t total_ticks=0;
             if(using_script_thread_hook){
@@ -92,16 +93,19 @@ static DWORD WINAPI boot_coast(void*){
     const auto name=wcsrchr(file,L'\\\\');
     if(!name || _wcsicmp(name+1,L"vodka.exe")) return 0;
     if(GetModuleHandleW(L"vise_core.dll") || GetModuleHandleW(L"ViceHook.dll")){
-        OutputDebugStringW(L"Coastline: another script host is loaded, skipping");
+        OutputDebugStringW(L"ViCore: another script host is loaded, skipping");
         return 0;
     }
+    // Older Coastline hosted its own DX12 pass.
+    Sleep(1300);
+    if(auto mod=GetModuleHandleW(L"Coastline.dll");mod&&GetProcAddress(mod,"CoastlineFrameHostV1"))return 0;
     vise_core_bootstrap(nullptr);
     return 0;
 }
 '''+part(4655,4660)+'''
         if (HANDLE t=CreateThread(nullptr,0,&boot_coast,nullptr,0,nullptr)) CloseHandle(t);
 '''+part(4661,len(lines))
-src=src.replace('L"vise.log"','L"Coastline.log"').replace('vise::core::game_ui_game_thread_tick(g_game_ui);','')
+src=src.replace('L"vise.log"','L"ViCore.log"').replace('vise::core::game_ui_game_thread_tick(g_game_ui);','')
 (out/'runtime.cpp').write_text(src,encoding='utf8')
 ov=read('core/src/dx12_imgui_overlay.cpp')
 ov='namespace coast { void fonts(); }\n'+ov.replace('apply_vise_dark_theme();','apply_vise_dark_theme();\n        coast::fonts();')

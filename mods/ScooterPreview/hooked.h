@@ -1,41 +1,24 @@
 #pragma once
 #include "gpu.h"
 #include "native.h"
-#include <vise/dx12_imgui_overlay.hpp>
-namespace coast { void fonts(){} }
 namespace {
 using namespace preview_gpu;
 HMODULE self;
 atomic<Stream*> channel{nullptr};
 void logLine(const fs::path& dir,const char* msg){
     ofstream log(dir.parent_path()/L"ScooterPreview.log",ios::app);
-    log<<"[1.4] "<<msg<<"\n";
+    log<<"[1.5] "<<msg<<"\n";
 }
 void watch(fs::path dir){
     auto db=loadModels(dir);
     if(db.empty()){logLine(dir,"No catalog found.");return;}
     auto stream=new Stream;
-    // Vodka loads the DLLs at startup and keeps them for the process lifetime.
-    // Reuse the existing frame pass when available, never patch the same vtable twice.
-    Sleep(1500);
-    if(auto host=GetModuleHandleW(L"Coastline.dll")){
-        if(!GetProcAddress(host,"CoastlineFrameHostV1")){
-            logLine(dir,"Update Coastline to 1.2.1 or newer, or disable it for standalone mode.");return;
-        }
-        logLine(dir,"Using shared Coastline DirectX 12 hook.");
-    }else{
-        if(GetModuleHandleW(L"vise_core.dll")||GetModuleHandleW(L"ViceHook.dll")){
-            logLine(dir,"Other overlay host present. Skipping standalone hook.");return;
-        }
-        auto overlay=new vise::core::Dx12ImGuiOverlay;
-        vise::core::Dx12ImGuiOverlay::Config cfg{};
-        cfg.enable_f2_toggle=false;cfg.use_default_window=false;
-        overlay->set_hud_fn([](){});
-        if(FAILED(overlay->install_auto_hook(cfg))){logLine(dir,"Standalone DX12 hook unavailable.");return;}
-        overlay->set_toggle_keys(0,0);overlay->set_status_toggle_key(0);
-        overlay->set_visible(false);overlay->set_status_visible(false);
-        logLine(dir,"Using standalone DirectX 12 hook.");
+    auto host=GetModuleHandleW(L"ViCore.dll");
+    for(int i=0;!host&&i<100;i++){Sleep(100);host=GetModuleHandleW(L"ViCore.dll");}
+    if(!host||!GetProcAddress(host,"ViFrameHostV1")){
+        logLine(dir,"Install ViCore.dll from the ScooterPreview ZIP.");return;
     }
+    logLine(dir,"Connected to ViCore.");
     channel.store(stream);
     runSelection(*stream,db,dir,logLine);
 }

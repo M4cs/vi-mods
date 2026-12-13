@@ -3,7 +3,7 @@
 namespace finish {
 inline float clamp01(float v){return std::clamp(v,0.f,1.f);}
 inline float fade(float x){x=clamp01(x);return x*x*(3-2*x);}
-inline uint32_t paint(const Model& car,const fs::path& dir,uint32_t vehicle=scooter::invalid){
+inline uint32_t paint(const Model& car,const fs::path& dir,uint32_t vehicle=scooter::invalid,uint32_t actual=scooter::invalid){
     auto file=fs::absolute(dir/L"Paint.ini");
     wchar_t hex[32]{};
     auto key=storedName(car,vehicle);
@@ -14,6 +14,7 @@ inline uint32_t paint(const Model& car,const fs::path& dir,uint32_t vehicle=scoo
         if(wcslen(value)==6&&wcsspn(value,L"abcdefABCDEF0123456789")==6)
             return uint32_t(wcstoul(value,nullptr,16));
     }
+    if(actual<=0xffffff)return actual;
     // Fixed model choices keep the same car recognizable while paging through the list.
     static constexpr struct {const wchar_t* id;uint32_t rgb;} selected[]={
         {L"comet7",0xE43528},{L"alvinov1",0xF09B20},{L"growler",0x236BD7},
@@ -63,10 +64,10 @@ struct Footprint {
     float start=0,end=0,baseline=0,front=0,rear=0,radius=0,tilt=0,farX=0,farY=0;
     bool supported=false;
     static constexpr float slope=.269f*.622f/.783f;
-    bool prepare(gp::Bitmap& image,const Model& model,const fs::path& dir,uint32_t vehicle){
+    bool prepare(gp::Bitmap& image,const Model& model,const fs::path& dir,uint32_t vehicle,uint32_t actual=scooter::invalid,bool preserve=false){
         int w=image.GetWidth(),h=image.GetHeight();
         if(w<10||h<10||w>4096||h>4096)return false;
-        uint32_t rgb=paint(model,dir,vehicle);
+        uint32_t rgb=paint(model,dir,vehicle,actual);
         gp::Rect area(0,0,w,h);
         gp::BitmapData data{};
         std::vector<float> envelope(w,-1.e6f),rubber(w,-1.e6f);
@@ -85,7 +86,7 @@ struct Footprint {
                 envelope[x]=v+slope*u;
                 if(p[2]<18&&p[0]<23&&p[0]-p[2]<6)rubber[x]=v+slope*u;
             }
-            shade(p,rgb);
+            if(!preserve)shade(p,rgb);
         }
         image.UnlockBits(&data);
         if(end<=start)return false;

@@ -1,3 +1,5 @@
 {
-  "Meridian": ["Coastline"]
+  "Coastline": ["ViCore"],
+  "Meridian": ["ViCore"],
+  "ScooterPreview": ["ViCore"]
 }

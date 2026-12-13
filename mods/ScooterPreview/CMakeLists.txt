@@ -1,6 +1,5 @@
 add_library(ScooterPreview SHARED preview.cpp)
-target_compile_definitions(ScooterPreview PRIVATE VISE_CORE_HAS_DX12_OVERLAY=1 VISE_BUILDING_CORE_DLL)
-target_link_libraries(ScooterPreview PRIVATE vise::dx12_overlay)
+target_link_libraries(ScooterPreview PRIVATE vise_offline_core)
 
 add_executable(CheckCards preview.cpp)
 target_compile_definitions(CheckCards PRIVATE CHECK)

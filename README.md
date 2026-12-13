@@ -6,14 +6,14 @@ Small HUD mods for **Grand Theft Auto VI** story mode on [Vodka](https://github.
 
 | Download | What it adds | Controls |
 | --- | --- | --- |
-| [Coastline.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Coastline.zip) | Six vehicle-specific dashboards | **F3** |
-| [Meridian.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Meridian.zip) | Holographic GPS guidance, includes Coastline | **F4** |
+| [Coastline.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Coastline.zip) | Simple and Large vehicle instruments | **F3** |
+| [Meridian.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Meridian.zip) | Holographic GPS guidance | **F4** |
 | [ScooterPreview.zip](https://github.com/M4cs/vi-mods/releases/latest/download/ScooterPreview.zip) | 317 vehicle previews in Scooter Bros | Automatic |
 
 ## Install
 
-1. Close the game. Download the ZIPs you want. **For all three mods, get Meridian and ScooterPreview.**
-2. Extract the contents directly into the `mods` folder beside `vodka.exe`. Keep the `ScooterPreview` folder beside `ScooterPreview.dll`. Back up any custom `Paint.ini` before upgrading.
+1. Close the game. Download the ZIPs you want. Each ZIP includes **ViCore.dll**. To install only one feature, download just its ZIP. To install all three, use all three ZIPs from the same release.
+2. Extract the contents directly into the `mods` folder beside `vodka.exe`. Keep the `ScooterPreview` folder beside `ScooterPreview.dll`. Keep one copy of ViCore. Update or remove pre-ViCore copies of Coastline and ScooterPreview. Back up any custom `Paint.ini` before upgrading.
 3. Start Vodka with native mods enabled. Open one menu at a time. Use the D-pad or left stick to adjust settings and **B** to close.
 
 For AmericasLauncher source builds, paste this path into File Explorer.
@@ -23,6 +23,12 @@ For AmericasLauncher source builds, paste this path into File Explorer.
 ```
 
 ## Coastline
+
+Use **F3** to select **Layout**. Simple keeps the small corner HUD. Large has 11 themes with analog and digital variants, paint accents, an optional simulated boost gauge and a live nitrous or fuel display.
+
+[![Large analog gauges](docs/previews/analog.png)](mods/Coastline/)
+
+[Large digital variants](docs/previews/large.png)
 
 The dashboard changes with the vehicle. See speed, gear and RPM at a glance, with warning lights for engine damage, low fuel, burst tires and wheelspin. Pick a style yourself or let Coastline switch as you drive.
 
@@ -40,7 +46,7 @@ Set a waypoint and a floating arrow follows the GPS route above the road. Adjust
 
 ## ScooterPreview
 
-Highlight a vehicle in the Scooter Bros list to see its model in the upper right. The preview uses the phone's focused entry and vehicle model hash. Stock illustrations are included for 317 models. For an optional in-game photo, press **F2** on the row, close the phone, frame your vehicle and press **F2** again. **Shift + F2** arms a one-time automatic photo when you enter a matching model and park in third person for three seconds with Coastline 1.3.2 or later. **Ctrl + F2** cancels. You can assign separate images or paint to individual entries, including two copies of the same model.
+Highlight a vehicle in the Scooter Bros list to see its model in the upper right. The preview uses the phone's focused entry and vehicle model hash. Stock illustrations are included for 317 models. For an optional in-game photo, press **F2** on the row, close the phone, frame your vehicle and press **F2** again. **Shift + F2** arms a one-time automatic photo when you enter a matching model and park in third person for three seconds. **Ctrl + F2** cancels. The optional local studio renders compatible stored parts and paint. **Ctrl + Shift + F2** learns parts from a matching vehicle on the next drive. You can assign separate images or paint to individual entries, including two copies of the same model.
 
 <p>
   <img src="docs/previews/comet.png" alt="Comet S2 card" width="32%">

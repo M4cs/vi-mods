@@ -6,26 +6,10 @@
 #include <filesystem>
 namespace coast {
 static ImFont *small,*bold,*race,*serif,*lcd,*cond;
-void fonts(){
-    auto atlas=ImGui::GetIO().Fonts;
-    wchar_t win[MAX_PATH]{};
-    GetWindowsDirectoryW(win,MAX_PATH);
-    ImFont* fallback=atlas->AddFontDefault();
-    auto load=[&](const char* name,float size){
-        auto p=std::filesystem::path(win)/"Fonts"/name;
-        std::error_code ec;
-        if(std::filesystem::is_regular_file(p,ec)){
-            ImFontConfig cfg;cfg.OversampleH=2;cfg.OversampleV=2;
-            if(auto f=atlas->AddFontFromFileTTF(p.string().c_str(),size,&cfg))return f;
-        }
-        return fallback;
-    };
-    small=load("segoeui.ttf",27);
-    bold=load("seguisb.ttf",94);
-    race=load("segoeuiz.ttf",106);
-    serif=load("georgiab.ttf",62);
-    lcd=load("consolab.ttf",84);
-    cond=load("impact.ttf",96);
+void bindFonts(){
+    auto& atlas=ImGui::GetIO().Fonts->Fonts;
+    auto font=[&](int index){return atlas.Size>=7?atlas[atlas.Size-7+index]:ImGui::GetFont();};
+    small=font(1);bold=font(2);race=font(3);serif=font(4);lcd=font(5);cond=font(6);
 }
 using Color=ImU32;
 static constexpr Color white=0xfffafbf9, ice=0xffe4f982, red=0xff5954ff, amber=0xff46bfff,
@@ -115,6 +99,8 @@ static void warnings(Pen& p,int mask,float right,float y,double time){
         right-=33;
     }
 }
+#include "analog.inl"
+#include "large.inl"
 void paint(const Sample& s,const Settings& opt,float x,float y,float k,float alpha,int lights,double seconds){
     Pen p{x,y,k,alpha};
     const auto v=number(velocity(s.speed,opt.km));
@@ -126,6 +112,10 @@ void paint(const Sample& s,const Settings& opt,float x,float y,float k,float alp
 const Color rose=0xffac7eff;
     Color theme=s.face==Classic?sand:s.face==Retro?green:s.face==Utility?amber:s.face==Sport?rose:ice;
     Color accent=f>=.91f?red:theme;
+    if(opt.large){
+        largeDash(p,s,opt,v,g,unit,rpm,theme,limit,f,lights,seconds);
+        return;
+    }
     if(opt.backdrop)p.backdrop(opt.backdrop*.01f);
     // Shared baseline, with one small instrument on the left and speed on the right.
     bool round=s.face==Moto||s.face==Classic;
@@ -197,31 +187,31 @@ const Color rose=0xffac7eff;
 void menu(const Settings& opt,int row,float x,float y,float scale,bool demo,bool saved,const char* status){
     Pen p{x,y,scale,1};
     const char* corners[]={"Bottom right","Top right","Bottom left","Top left"};
-    const char* labels[]={"Dashboard","Instrument style","Speed units","Corner","Horizontal offset","Vertical offset","Size","Opacity","Background fade","Hide for phone & alerts","Fuel warning","Lamp test"};
+    const char* labels[]={"Dashboard","Instrument style","Speed units","Corner","Horizontal offset","Vertical offset","Size","Opacity","Background fade","Hide for phone & alerts","Fuel warning","Layout","Simulated boost","Large theme","Match paint","Analog dials","Speed dial","Nitrous / fuel","Lamp test"};
     auto yes=[](bool on){return on?"On":"Off";};
     auto offset=[](int v,const char* low,const char* high){return !v?std::string("Default"):number(abs(v))+" "+(v<0?low:high);};
     std::string values[]={yes(opt.enabled),names[opt.style],opt.km?"km/h":"mph",corners[opt.corner],
         offset(opt.offsetX,"left","right"),offset(opt.offsetY,"up","down"),number(opt.size)+"%",number(opt.opacity)+"%",
-        opt.backdrop?number(opt.backdrop)+"%":"Off",yes(opt.hide),number(opt.reserve)+"%",yes(demo)};
+        opt.backdrop?number(opt.backdrop)+"%":"Off",yes(opt.hide),number(opt.reserve)+"%",opt.large?"Large":"Simple",yes(opt.boostGauge),clusterNames[opt.clusterStyle],yes(opt.paintAccent),opt.analog==2?"Automatic":yes(opt.analog),yes(opt.speedDial),yes(opt.reserveGauge),yes(demo)};
     auto grad=[&](float left,float top,float right,float bottom,Color col,float a,float b){
         p.d->AddRectFilledMultiColor(p.p(left,top),p.p(right,bottom),p.c(col,a),p.c(col,b),p.c(col,b),p.c(col,a));
     };
-    grad(-25,-40,398,601,0xff282322,.94f,.75f);
-    grad(398,-40,478,601,0xff282322,.75f,0);
+    grad(-25,-40,398,761,0xff282322,.94f,.75f);
+    grad(398,-40,478,761,0xff282322,.75f,0);
     p.text(bold,34,14,27,"Coastline",white,0,0);
     p.text(small,17,383,30,status,0xffb383ff,1,0);
     p.line(16,59,384,59,white,1,.23f);
-    for(int i=0;i<12;i++){
-        float t=i*37.f+88;
+    for(int i=0;i<19;i++){
+        float t=i*32.f+84;
         bool sel=i==row;
-        if(sel)grad(0,t-16,400,t+16,white,1,.74f);
+        if(sel)grad(0,t-15,400,t+15,white,1,.74f);
         p.text(small,20,15,t,labels[i],sel?ink:white,0,0);
         p.text(small,19,383,t,sel?"<  "+values[i]+"  >":values[i],sel?ink:0xffeae4e4,1,0);
     }
-    p.line(16,527,384,527,white,1,.24f);
-    p.text(small,16,14,548,"D-pad / stick",white,0);
-    p.text(small,16,384,548,(row==4||row==5)?"A   Reset       B   Back":"A   Select       B   Back",white,1);
-    p.text(small,15,14,574,saved?"PgUp / PgDn     Home / End":"Settings not saved",saved?dim:red,0);
-    p.text(small,15,384,574,"F"+number(opt.key)+"   Close",white,1);
+    p.line(16,687,384,687,white,1,.24f);
+    p.text(small,16,14,708,"D-pad / stick",white,0);
+    p.text(small,16,384,708,(row==4||row==5)?"A   Reset       B   Back":"A   Select       B   Back",white,1);
+    p.text(small,15,14,734,saved?"PgUp / PgDn     Home / End":"Settings not saved",saved?dim:red,0);
+    p.text(small,15,384,734,"F"+number(opt.key)+"   Close",white,1);
 }
 }

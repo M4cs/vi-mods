@@ -32,5 +32,6 @@ __pycache__/
 /mods/ScooterPreview/assets/ScooterPreview/aliases.tsv
 /mods/ScooterPreview/assets/ScooterPreview/Stored/
 /mods/ScooterPreview/assets/ScooterPreview/Photos/
+/mods/ScooterPreview/assets/ScooterPreview/Studio*/
 Thumbs.db
 .DS_Store

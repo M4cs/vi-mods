@@ -18,8 +18,8 @@ struct Drive {
 };
 inline bool sampleDrive(Drive& d){
     using Read=bool(*)(uint64_t*,uint64_t*,bool*);
-    auto host=GetModuleHandleW(L"Coastline.dll");
-    auto read=host?reinterpret_cast<Read>(GetProcAddress(host,"CoastlineDriveV1")):nullptr;
+    auto host=GetModuleHandleW(L"ViCore.dll");
+    auto read=host?reinterpret_cast<Read>(GetProcAddress(host,"ViDriveV1")):nullptr;
     return read && read(&d.model,&d.ride,&d.parked);
 }
 

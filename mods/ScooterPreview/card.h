@@ -1,6 +1,7 @@
 #pragma once
 #include "catalog.h"
 #include "finish.h"
+#include "studio.h"
 // Premultiplied alpha is shared by GDI+ and the GPU card converter.
 struct Surface {
     HDC dc;
@@ -37,7 +38,13 @@ bool drawCard(Surface& frame,fs::path dir,const Model &car,uint32_t vehicle=scoo
             && image->GetWidth()<=4096 && image->GetHeight()<=4096;
         if(custom){photo=path.parent_path().filename()==L"Photos";break;}
     }
-    if(!custom)image=make_unique<Bitmap>((dir/(car.id+L".png")).c_str());
+    auto studio=scooter::lookup(dir,key);
+    bool rendered=false;
+    if(!custom&&!studio.path.empty()){
+        image=make_unique<Bitmap>(studio.path.c_str());
+        rendered=image->GetLastStatus()==Ok&&image->GetWidth()==816&&image->GetHeight()==423;
+    }
+    if(!custom&&!rendered)image=make_unique<Bitmap>((dir/(car.id+L".png")).c_str());
     if(image->GetLastStatus()!=Ok)return false;
     Bitmap canvas(frame.w,frame.h,frame.w*4,PixelFormat32bppPARGB,frame.data);
     Graphics g(&canvas);
@@ -92,7 +99,7 @@ bool drawCard(Surface& frame,fs::path dir,const Model &car,uint32_t vehicle=scoo
         g.DrawImage(image.get(),168.f-width/2,98.f-height/2,width,height);
     }else{
         finish::Footprint footprint;
-        if(!footprint.prepare(*image,car,dir,vehicle))return false;
+        if(!footprint.prepare(*image,car,dir,vehicle,studio.color,rendered))return false;
         footprint.shadow(g);
         g.DrawImage(image.get(),32,22,272,141);
     }

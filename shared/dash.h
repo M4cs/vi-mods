@@ -35,6 +35,29 @@ inline Face identify(U id,bool bike,bool road) {
     }
     return bike?Moto:road?Modern:Hidden;
 }
+enum Cluster { Adapt,City,Tuner,Track,GT,Heritage,Digital,Work,Bike,Muscle,Trail,Electric };
+inline constexpr const char* clusterNames[]={"Automatic","City","Tuner","Track","Grand touring",
+    "Heritage","Digital","Heavy duty","Superbike","Muscle","Off-road","Electric"};
+inline Cluster cluster(U id,Face face,bool forced=false){
+    if(!forced && id)for(auto car:cars)if(car.id==id){
+        auto m=car.model;
+        if(car.group=="super")return Track;
+        if(in(m,"neon raiden pulsebike"))return Electric;
+        if(in(m,"akane chavosxs cypher elegy fr36 futo penumbra penumbraff sentinelclassic2 sugoi sultan vectre blista2"))return Tuner;
+        if(car.group=="offroad"||in(m,"caracara4x4 sandkingxt sandking_4dr patriot3 mesa"))return Trail;
+        if(car.group=="muscle"&&face!=Classic&&face!=Retro)return Muscle;
+        if(in(m,"astron toros reblagts windsor2 paragon growler comet7"))return GT;
+        break;
+    }
+    switch(face){
+        case Sport:return GT;
+        case Retro:return Digital;
+        case Utility:return Work;
+        case Classic:return Heritage;
+        case Moto:return Bike;
+        default:return City;
+    }
+}
 constexpr int unknown=-2;
 inline int selectedGear(int engaged,int first,int reverse,int count){
     if(count<1||count>18||first<0||first>=count||engaged<0||engaged>=count)return unknown;
@@ -46,6 +69,9 @@ struct Sample {
     Face face=Hidden;
     float speed=0,forward=0,rpm=-1,limit=0,health=-1,fuel=-1;
     int gear=unknown;
+    float boost=0,nos=-1;
+    uint32_t primary=0xffffffff,secondary=0xffffffff;
+    bool spraying=false;
     bool popped=false,slip=false,phone=false,queue=false,cinema=false,firstPerson=false;
 };
 inline int velocity(float mps,bool km){return int(std::lround(mps*(km?3.6:2.236936292))); }
@@ -82,16 +108,44 @@ struct Grip {
         return s.time<flash;
     }
 };
+inline float nitrous(float level,float capacity){
+    if(!std::isfinite(level)||!std::isfinite(capacity)||capacity<=0||level<0||level>capacity*1.02f)return -1;
+    return std::clamp(level/capacity,0.f,1.f);
+}
+// An illustrative 0-20 psi gauge based on drivetrain load. No game writes.
+struct Spool {
+    U ride=0,last=0;
+    float speed=0,pressure=0;
+    int gear=unknown;
+    float update(const Sample& s){
+        if(!s.ride||ride!=s.ride||s.time-last>500||s.cinema||s.speed<0||s.rpm<0){
+            ride=s.ride;last=s.time;gear=s.gear;speed=s.speed;return pressure=0;
+        }
+        if(s.time==last)return pressure;
+        float dt=(s.time-last)*.001f;
+        float accel=(s.speed-speed)/dt;
+        float rpm=std::clamp(s.rpm/(s.limit>0?s.limit:7500.f),0.f,1.f);
+        float load=std::clamp(.09f+accel*.16f+(s.slip?.32f:0)+(s.spraying?.28f:0),0.f,1.f);
+        float target=20*load*std::clamp((rpm-.18f)*1.8f,0.f,1.f);
+        if(s.gear!=gear)pressure*=.52f;
+        if(s.gear==0||s.gear==-1||s.speed<.4f)target=0;
+        pressure+=(target-pressure)*(1-std::exp(-dt*(target>pressure?5.f:9.f)));
+        last=s.time;speed=s.speed;gear=s.gear;
+        return pressure;
+    }
+};
 struct Settings {
+    int large=0,boostGauge=1,clusterStyle=0,paintAccent=1,analog=2,speedDial=1,reserveGauge=1;
     int enabled=1,style=Auto,km=0,corner=0,size=100,opacity=100,hide=1,reserve=10,key=3,offsetX=0,offsetY=0,backdrop=30;
 };
 struct Placement {float x,y;};
 inline Placement placement(const Settings& opt,float w,float h,float scale){
     float k=scale*opt.size*.01f;
-    float x=opt.corner>=2?30*scale:w-30*scale-216*k;
-    float y=opt.corner&1?24*scale:h-24*scale-118*k;
-    return {std::clamp(x+opt.offsetX*scale,0.f,std::max(0.f,w-216*k)),
-            std::clamp(y+opt.offsetY*scale,0.f,std::max(0.f,h-118*k))};
+    float width=opt.large?382.f:216.f,height=opt.large?240.f:118.f;
+    float x=opt.corner>=2?30*scale:w-30*scale-width*k;
+    float y=opt.corner&1?24*scale:h-24*scale-height*k;
+    return {std::clamp(x+opt.offsetX*scale,0.f,std::max(0.f,w-width*k)),
+            std::clamp(y+opt.offsetY*scale,0.f,std::max(0.f,h-height*k))};
 }
 struct PauseClock {
     int stamp=0;
@@ -126,6 +180,7 @@ struct Visibility {
     }
 };
 void fonts();
+void bindFonts();
 void paint(const Sample&,const Settings&,float x,float y,float scale,float alpha,int lights,double seconds);
 void menu(const Settings&,int row,float x,float y,float scale,bool demo,bool saved,const char* status);
 }

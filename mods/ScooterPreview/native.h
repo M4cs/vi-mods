@@ -28,6 +28,7 @@ inline void runSelection(preview_gpu::Stream& stream,const Catalog& cars,const f
     if(!base){log(dir,"No supported Scarlett 1.0.2.1 phone profile. Preview disabled.");return;}
     log(dir,"Native profile verified. Waiting for UiVehicleManagement.");
     Reader reader;
+    Studio studio(dir,log);
     SplashGate splash;
     preview_gpu::Shutter shutter;
     Selection previous{};
@@ -41,7 +42,10 @@ inline void runSelection(preview_gpu::Stream& stream,const Catalog& cars,const f
         auto now=GetTickCount64();
         bool ready=splash.ready(reader.hasScreen,now);
         auto visible=ready&&card&&selected==previous?card->model:nullptr;
-        if(shutter.update(stream.source,dir,visible,selected.vehicle,reader.hasScreen,now,log)){
+        bool refresh=false;
+        try{refresh=studio.update(base,selected,visible,now);}
+        catch(...){log(dir,"Local studio unavailable. Keeping existing preview.");}
+        if(shutter.update(stream.source,dir,visible,selected.vehicle,reader.hasScreen,now,log,studio,base)||refresh){
             previous={};card.reset();
         }
         if(reader.hasScreen&&!screenSeen){log(dir,"Main vehicle list detected.");screenSeen=true;}

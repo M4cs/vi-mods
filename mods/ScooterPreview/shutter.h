@@ -7,7 +7,7 @@ namespace preview_gpu {
 struct Shutter {
     const Model* target=nullptr;
     uint32_t vehicle=scooter::invalid;
-    bool automatic=false,held=false;
+    bool automatic=false,held=false,learn=false;
     AutoShutter timer;
     uint64_t expires=0,closedAt=0,noticeUntil=0;
     shared_ptr<Card> notice;
@@ -18,11 +18,11 @@ struct Shutter {
         try{notice=makeCard(dir,*target,vehicle,text);}catch(...){notice.reset();}
     }
     void stop(){
-        target=nullptr;automatic=false;closedAt=expires=0;timer={};
+        target=nullptr;automatic=learn=false;closedAt=expires=0;timer={};
     }
     // Returns true when the focused card needs to reload a newly saved photo.
     bool update(PhotoSource& source,const fs::path& dir,const Model* visible,uint32_t id,
-                bool screen,uint64_t now,Log log){
+                bool screen,uint64_t now,Log log,scooter::Studio& studio,scooter::Addr base){
         const bool down=(GetAsyncKeyState(VK_F2)&0x8000)!=0;
         const bool pressed=down&&!held&&foreground();
         held=down;
@@ -40,7 +40,9 @@ struct Shutter {
         if(target && now>=expires){
             message(dir,L"Photo timed out",now);stop();return false;
         }
-        if(pressed && (GetAsyncKeyState(VK_CONTROL)&0x8000)){
+        const bool control=(GetAsyncKeyState(VK_CONTROL)&0x8000)!=0;
+        const bool shift=(GetAsyncKeyState(VK_SHIFT)&0x8000)!=0;
+        if(pressed && control && !(screen&&visible&&shift)){
             if(target){message(dir,L"Photo cancelled",now);stop();}
             return false;
         }
@@ -48,14 +50,14 @@ struct Shutter {
             closedAt=0;timer.tracking=0;
             if(!pressed||!visible)return false;
             target=visible;vehicle=id;expires=now+180000;
-            automatic=(GetAsyncKeyState(VK_SHIFT)&0x8000)!=0;
+            learn=control&&shift;automatic=shift;
             Drive d;
             if(automatic&&!sampleDrive(d)){
-                message(dir,L"Auto needs Coastline 1.3.2",now);stop();return false;
+                message(dir,L"Waiting for ViCore",now);stop();return false;
             }
             timer={d.ride};
-            message(dir,automatic?L"Drive & park  /  Ctrl+F2 cancel":L"F2 take photo  /  Ctrl+F2 cancel",now);
-            log(dir,automatic?"One automatic photo armed.":"Manual photo armed.");
+            message(dir,learn?L"Park to read fitted parts":automatic?L"Drive & park  /  Ctrl+F2 cancel":L"F2 take photo  /  Ctrl+F2 cancel",now);
+            log(dir,learn?"Learn fitted parts armed.":automatic?"One automatic photo armed.":"Manual photo armed.");
             return false;
         }
         if(!target)return false;
@@ -70,6 +72,14 @@ struct Shutter {
                 message(dir,L"Hold still 3 s  /  Ctrl+F2 cancel",now);
             if(previous&&!timer.tracking)notice.reset();
             if(!snap)return false;
+            if(learn){
+                bool ok=false;
+                try{ok=studio.learn(base,*target,vehicle,d.ride);}catch(...){}
+                message(dir,ok?L"Fitted parts saved":L"Parts unavailable",now);
+                log(dir,ok?"Matched model and read fitted items.":"No reliable live setup.");
+                stop();
+                return ok;
+            }
         }else if(!pressed || (GetAsyncKeyState(VK_SHIFT)&0x8000))return false;
         notice.reset();
         source.request(automatic,now);

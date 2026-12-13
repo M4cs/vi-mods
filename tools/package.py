@@ -37,7 +37,7 @@ def package(name, dependencies, binary_dir, out):
         for file in sorted(assets.rglob("*")):
             if file.is_file():
                 entry = file.relative_to(assets).as_posix()
-                if mod == "ScooterPreview" and (entry.lower().startswith(("scooterpreview/stored/", "scooterpreview/photos/"))
+                if mod == "ScooterPreview" and (entry.lower().startswith(("scooterpreview/stored/", "scooterpreview/photos/", "scooterpreview/studio/", "scooterpreview/studiocache/"))
                                                 or entry.lower() == "scooterpreview/aliases.tsv"):
                     continue
                 if entry in files or file.is_symlink() or file.suffix.lower() in {".log", ".pdb", ".dll", ".exe"}:

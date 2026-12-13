@@ -1,0 +1,10 @@
+add_library(ViCore SHARED "${PROJECT_BINARY_DIR}/runtime.cpp" host.cpp fonts.cpp)
+target_compile_definitions(ViCore PRIVATE VISE_BUILDING_CORE_DLL VISE_CORE_HAS_DX12_OVERLAY=1 NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(ViCore PRIVATE vise::dx12_overlay vise::luau_host_api)
+target_include_directories(ViCore PRIVATE "${PROJECT_BINARY_DIR}")
+target_compile_options(ViCore PRIVATE /permissive- /Gy)
+target_link_options(ViCore PRIVATE /INCREMENTAL:NO /OPT:REF /OPT:ICF)
+
+add_executable(CheckBanner check_banner.cpp)
+target_link_libraries(CheckBanner PRIVATE gdiplus)
+add_test(NAME NotificationBanner COMMAND CheckBanner)

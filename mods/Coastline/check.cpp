@@ -1,5 +1,5 @@
 #include "runtime.cpp"
-#include "plugin.cpp"
+#include "../ViCore/host.cpp"
 #include "hologram.h"
 #include <iostream>
 #include <objidl.h>
@@ -43,6 +43,14 @@ static vise_status_t fake(void* key,vise::core::NativeCallContext& ctx)noexcept{
         case PED::GET_VEHICLE_PED_IS_USING:ctx.set_return_u64(16);break;
         case VEHICLE::GET_PED_IN_VEHICLE_SEAT:ctx.set_return_u64(atWheel?12:11);break;
         case PED::IS_PED_SITTING_IN_ANY_VEHICLE:ctx.set_return_i32(1);break;
+        case VEHICLE::_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE:
+            ctx.set_return_i32(ctx.arg_u64(2)==0xfdb508cb?543:0);break;
+        case VEHICLE::_GET_PURCHASABLE_PAINT_RGB:
+            REQUIRE(ctx.arg_u64(0)==543);
+            *reinterpret_cast<int*>(ctx.arg_u64(1))=0x11;
+            *reinterpret_cast<int*>(ctx.arg_u64(2))=0x77;
+            *reinterpret_cast<int*>(ctx.arg_u64(3))=0x99;
+            ctx.set_return_i32(1);break;
         case ENTITY::GET_ENTITY_MODEL:ctx.set_return_u64(id("emerus"));break;
         case ENTITY::GET_ENTITY_SPEED:ctx.set_return_f32(20.f);break;
         case VEHICLE::GET_VEHICLE_ENVEFF_SCALE:ctx.set_return_f32(3425.f);break;
@@ -65,7 +73,7 @@ static void check(const wchar_t* exe){
     auto profile=parse_profile_json(profileJSON);
     auto db=parse_native_map_json(nativeJSON);
     REQUIRE(profile.error==ProfileError::none);
-    REQUIRE(db.error==NativeMapError::none && db.entries.size()==35);
+    REQUIRE(db.error==NativeMapError::none && db.entries.size()==37);
     XINPUT_GAMEPAD p{};
     p.wButtons=XINPUT_GAMEPAD_A|XINPUT_GAMEPAD_DPAD_LEFT;
     REQUIRE(decode(p)==(Accept|Left));
@@ -107,9 +115,11 @@ static void check(const wchar_t* exe){
         auto ranges=game_code_ranges(base,p.pe_image_size,issue);
         auto ctx=locate_in_game(p.script_context->locate,base,p.pe_image_size,ranges);
         REQUIRE(ctx.ok && ctx.rva(script_context_locate_step).has_value());
-        configure(GetModuleHandle(nullptr),base);REQUIRE(transmission);
+        const unsigned char storage[]={0x56,0x57,0x44,0x8b,0x15,0xd3,0xa5,0xfc,0x07};
+        REQUIRE(!memcmp(bytes.data()+0x24ef650,storage,sizeof storage));
+        configure(GetModuleHandle(nullptr),base);REQUIRE(transmission&&customization&&powertrain);
         transmission=false;
-        puts("Profile, script context, script tick, gearbox checks and 35/35 native identities matched.");
+        puts("Profile, script context, script tick, gearbox checks and 37/37 native identities matched.");
     }
     NativeRegistry reg;
     for(auto& e:db.entries)REQUIRE(reg.register_native(e.hash,fake,(void*)e.hash,e.name)==VISE_OK);
@@ -119,10 +129,11 @@ static void check(const wchar_t* exe){
     REQUIRE(plugin.start(coast::start)==VISE_OK);
     REQUIRE(core.dispatch(.02)==VISE_OK);
     std::cout<<"Mock telemetry "<<int(latest.face)<<" rpm="<<latest.rpm<<" m/s="<<latest.speed<<" lamps="<<lamps(latest,10)<<"\n";
+    REQUIRE(latest.primary==0x117799&&latest.secondary==0xffffffff);
     REQUIRE(fakePoints==4 && navigationFrame.load());
     ImGui::CreateContext();
     auto& io=ImGui::GetIO();io.DisplaySize={1920,1080};io.IniFilename=nullptr;io.DeltaTime=1.f/30;
-    fonts();io.Fonts->Build();
+    fonts();bindFonts();io.Fonts->Build();
     auto frame=[&](){
         ImGui::NewFrame();
         renderNavigation(false);
@@ -136,6 +147,20 @@ static void check(const wchar_t* exe){
         if(n){REQUIRE(n>200&&x0>870&&x1<1050&&y0>40&&y1<195);}
         return n;
     };
+    // Load the actual dashboard as a consumer of the test host's ImGui context.
+    {
+        auto module=LoadLibraryW(L"Coastline.dll");REQUIRE(module);
+        auto dash=reinterpret_cast<Dashboard>(GetProcAddress(module,"CoastlineDrawV1"));REQUIRE(dash);
+        ImGuiMemAllocFunc alloc; ImGuiMemFreeFunc release;void* ctx;
+        ImGui::GetAllocatorFunctions(&alloc,&release,&ctx);
+        bool watch=false;
+        auto data=latest;data.time=GetTickCount64();
+        ImGui::NewFrame();
+        dash(ImGui::GetCurrentContext(),alloc,release,ctx,&data,sizeof(data),0,&watch);
+        REQUIRE(ImGui::GetForegroundDrawList()->VtxBuffer.Size>100);
+        ImGui::Render();
+        puts("Coastline rendered across the shared ViCore ABI.");
+    }
     REQUIRE(frame()>0);
     routeSet=false;REQUIRE(core.dispatch(.02)==VISE_OK);
     REQUIRE(fakePoints==8&&frame()>0);
@@ -159,7 +184,7 @@ static void check(const wchar_t* exe){
         auto old=latest;
         U model=0,ride=0;
         bool parked=false;
-        auto canCapture=[&](){return CoastlineDriveV1(&model,&ride,&parked)&&parked;};
+        auto canCapture=[&](){return ViDriveV1(&model,&ride,&parked)&&parked;};
         latest.time=GetTickCount64();
         REQUIRE(!canCapture()&&model==id("emerus")&&ride!=0);
         latest.speed=0;REQUIRE(canCapture());
@@ -173,7 +198,24 @@ static void check(const wchar_t* exe){
     REQUIRE(velocity(20,true)==72 && velocity(20,false)==45);
     PauseClock timer;
     REQUIRE(!timer.paused(12,500)&&timer.paused(12,670)&&!timer.paused(13,700));
+    REQUIRE(cluster(id("elegy"),Retro)==Tuner && cluster(id("emerus"),Sport)==Track);
+    REQUIRE(cluster(id("elegy"),Retro,true)==Digital && cluster(id("dominatorbuggy"),Utility)==Trail);
+    REQUIRE(nitrous(50,100)==.5f&&nitrous(0,100)==0&&nitrous(1,0)<0&&nitrous(120,100)<0);
+    Sample turbo;Spool spool;
+    turbo.ride=2;turbo.time=100;turbo.speed=10;turbo.gear=2;turbo.rpm=6000;
+    REQUIRE(spool.update(turbo)==0);
+    for(int j=0;j<10;j++){turbo.time+=50;turbo.speed+=.4f;spool.update(turbo);}
+    REQUIRE(spool.pressure>15&&spool.pressure<=20);
+    turbo.time+=50;turbo.gear=3;REQUIRE(spool.update(turbo)<11);
+    turbo.ride++;REQUIRE(spool.update(turbo)==0);
     Settings cfg;
+    cfg.large=1;cfg.size=150;
+    for(int corner=0;corner<4;corner++){
+        cfg.corner=corner;
+        auto pos=placement(cfg,1920,1080,1.08f);
+        REQUIRE(pos.x>=0&&pos.y>=0&&pos.x+382*1.62f<=1920&&pos.y+240*1.62f<=1080);
+    }
+    cfg={};
     REQUIRE(cfg.backdrop==30);
     auto xy=placement(cfg,1920,1080,1.08f);
     cfg.offsetX=-60;cfg.offsetY=16;
@@ -223,35 +265,47 @@ static void check(const wchar_t* exe){
     puts("Mock script thread, driver gating, alerts, units, gear, model selection and traction checks passed.");
 }
 // Software preview of the same draw lists used by DirectX, with an alpha font atlas.
-static void preview(bool settings=false){
-    constexpr int W=1560,H=1050;
+static void preview(bool settings=false,bool large=false,bool needles=false){
+    constexpr int W=1560;const int H=large&&!settings?1770:1050;
     ImGui::CreateContext();
-    ImGuiIO& io=ImGui::GetIO();io.IniFilename=nullptr;io.DisplaySize={W,H};
-    fonts();unsigned char* atlas=nullptr;int tw,th;
+    ImGuiIO& io=ImGui::GetIO();io.BackendFlags|=ImGuiBackendFlags_RendererHasVtxOffset;io.IniFilename=nullptr;io.DisplaySize={float(W),float(H)};
+    fonts();bindFonts();unsigned char* atlas=nullptr;int tw,th;
     io.Fonts->GetTexDataAsAlpha8(&atlas,&tw,&th);
     ImGui::NewFrame();
     auto d=ImGui::GetForegroundDrawList();
     auto label=[&](int font,float size,float x,float y,const char* str,ImU32 c){
         d->AddText(io.Fonts->Fonts[font],size,{x,y},c,str);
     };
+    Settings layout;layout.large=large;layout.analog=needles;
     if(settings){
-        menu({},5,56,56,1.54f,true,true,"Lamp test");
+        menu(layout,11,56,56,1.26f,true,true,"Lamp test");
         Sample s{};s.face=Modern;s.speed=30.8f;s.gear=4;s.rpm=4620;
-        paint(s,{},844,400,2.5f,1,15,0);
+        s.boost=12;s.nos=.7f;paint(s,layout,803,345,1.8f,1,15,0);
     } else {
     label(3,59,54,25,"Coastline",0xffffffff);
     label(1,23,58,97,"DRIVING HUD     /     OFFLINE PREVIEW",0xffe4f982);
     label(1,23,1090,97,"F3    DASHBOARD SETTINGS",0xffe4f982);
     d->AddLine({56,146},{1504,146},0x48ffffff,1);
-    for(int i=0;i<6;i++){
+    for(int ix=0;ix<(large?12:6);ix++){
+        int i=ix%6;
         Sample s{}; s.face=Face(i+1);
         s.gear=std::array{4,5,3,3,2,4}[i];
         s.speed=std::array{31.f,57.f,26.f,55.f,17.f,46.f}[i];
         s.limit=std::array{7000.f,8800.f,6000.f,7500.f,4800.f,13500.f}[i];
         s.rpm=std::array{3470.f,7630.f,3260.f,4890.f,2130.f,9230.f}[i];
-        float x=50+507.f*(i%3),y=182+411.f*(i/3);
-        label(1,25,x+6,y,names[i+1],0xffded8d0);
-        paint(s,{},x+31,y+74,1.76f,1,std::array{0,8,1,2,4,15}[i],0);
+        float x=50+507.f*(ix%3),y=182+(large?390.f:411.f)*(ix/3);
+        if(large){
+            constexpr Cluster styles[]={Tuner,Track,Heritage,Digital,Trail,Bike,City,GT,Muscle,Electric,Work,Tuner};
+            layout.clusterStyle=styles[ix];
+            if(ix==11){s.primary=0x042aa1;s.secondary=0xeb4684;s.speed=36;}
+            if(ix==7)s.primary=0x055341;
+            if(ix==2)s.primary=0x020202;
+            if(ix==0){s.rpm=5780;s.speed=45;}
+        }
+        label(1,25,x+6,y,large?ix==11?"Tuner   /   Paint matched":clusterNames[layout.clusterStyle]:names[i+1],0xffded8d0);
+        s.boost=std::array{6.f,18.f,4.f,12.f,7.f,15.f}[i];
+        if(i%3!=2)s.nos=.82f-.09f*i;else s.fuel=.43f;
+        paint(s,layout,x+(large?3.f:31.f),y+(large?52.f:74.f),large?1.14f:1.76f,1,std::array{0,8,1,2,4,15}[i],0);
     }
     }
     ImGui::Render();
@@ -288,7 +342,7 @@ static void preview(bool settings=false){
     {
         Gdiplus::Bitmap bmp(W,H,W*4,PixelFormat32bppARGB,(BYTE*)pixels.data());
         CLSID png={0x557cf406,0x1a04,0x11d3,{0x9a,0x73,0,0,0xf8,0x1e,0xf3,0x2e}};
-        REQUIRE(bmp.Save(settings?L"Menu.png":L"Preview.png",&png,nullptr)==Gdiplus::Ok);
+        REQUIRE(bmp.Save(settings?L"Menu.png":needles?L"Analog.png":large?L"Large.png":L"Preview.png",&png,nullptr)==Gdiplus::Ok);
     }
     Gdiplus::GdiplusShutdown(token);
     ImGui::DestroyContext();
@@ -296,8 +350,8 @@ static void preview(bool settings=false){
 static void reel(bool film){
     constexpr int W=960,H=480;
     ImGui::CreateContext();
-    auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.DisplaySize={W,H};
-    fonts();unsigned char* atlas=nullptr;int tw,th;
+    auto& io=ImGui::GetIO();io.BackendFlags|=ImGuiBackendFlags_RendererHasVtxOffset;io.IniFilename=nullptr;io.DisplaySize={float(W),float(H)};
+    fonts();bindFonts();unsigned char* atlas=nullptr;int tw,th;
     io.Fonts->GetTexDataAsAlpha8(&atlas,&tw,&th);
     ULONG_PTR token{};Gdiplus::GdiplusStartupInput init;
     Gdiplus::GdiplusStartup(&token,&init,nullptr);
@@ -369,7 +423,7 @@ static void reel(bool film){
 void smoke(){
     wchar_t p[32768]{};
     GetModuleFileNameW(nullptr,p,32768);
-    auto path=std::filesystem::path(p).parent_path()/L"Coastline.dll";
+    auto path=std::filesystem::path(p).parent_path()/L"ViCore.dll";
     HMODULE dll=LoadLibraryW(path.c_str());
     REQUIRE(dll);
     auto boot=(decltype(&vise_core_bootstrap))GetProcAddress(dll,"vise_core_bootstrap");
@@ -383,11 +437,11 @@ void smoke(){
     REQUIRE(state(&info) && info.state==VISE_CORE_WAITING_FOR_IMAGE);
     stop();
     REQUIRE(state(&info) && info.state==VISE_CORE_STOPPED);
-    puts("Coastline.dll loaded, started, waited for a game image and stopped cleanly.");
+    puts("ViCore.dll loaded, started, waited for a game image and stopped cleanly.");
 }
 int wmain(int argc,wchar_t** argv){
     auto mod=LoadLibraryW(L"Meridian.dll");REQUIRE(mod);
-    smoke();preview();preview(true);check(argc>1?argv[1]:nullptr);
+    smoke();preview();preview(false,true);preview(false,true,true);preview(true,true,true);check(argc>1?argv[1]:nullptr);
     reel(argc>2);
 }
 

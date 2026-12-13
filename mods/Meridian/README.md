@@ -6,7 +6,7 @@ Windows x64 · Vodka v0.7.0 · Scarlett 1.0.2.1 · Offline story mode
 
 Set a waypoint on the map, return to the road and wait for the GPS route. The arrow appears just below the compass. It turns relative to the gameplay camera, so looking behind you also turns the arrow. Once you reach the destination or clear the route it fades away. Phone activity, cutscenes and a stopped game clock can also hide it.
 
-Press **F4** with the Coastline menu closed. Without a route you get a moving preview, even when guidance is off. Close the menu to return to normal routing. The dashboard has its own **F3** menu. You can switch off the instruments there and keep navigation.
+Press **F4** to open the menu. Without a route you get a moving preview, even when guidance is off. Close the menu to return to normal routing. If you install Coastline too, close its F3 menu before opening Meridian.
 
 | Action | Keyboard | Controller with menu open |
 | --- | --- | --- |
@@ -27,8 +27,8 @@ Adjust while parked as some inputs can reach the game. Settings save beside the 
 
 ## Installation and removal
 
-Keep **Meridian.dll** and **Coastline.dll** (1.3.0) together under `%LOCALAPPDATA%\AmericasLauncher\sources\vodka\target\release\mods` or the mods folder beside the active vodka.exe. Start the game through AmericasLauncher with native mods enabled. Both DLLs load on launch. Meridian shares Coastline’s game thread and DX12 renderer. ScooterPreview is optional. No Vodka rebuild is required.
+Keep **Meridian.dll** and **ViCore.dll** together under `%LOCALAPPDATA%\AmericasLauncher\sources\vodka\target\release\mods` or the mods folder beside the active vodka.exe. Start the game through AmericasLauncher with native mods enabled. Both DLLs load on launch. Meridian shares the ViCore game thread and DX12 renderer. Coastline and ScooterPreview are optional. No Vodka rebuild is required.
 
-With the game closed, rename Meridian.dll to Meridian.dll.disabled to remove just the arrow. For troubleshooting, check Coastline.log for “Meridian GPS and HUD callbacks ready” and then “Meridian received a valid GPS path” after setting a waypoint. Game updates may require a fresh profile. The supplied preview uses simulated turns and an enlarged arrow. Offline tests cover the local game profile, route samples, camera heading and rendering. Live gameplay still needs verification.
+With the game closed, rename Meridian.dll to Meridian.dll.disabled to remove just the arrow. For troubleshooting, check ViCore.log for “Meridian GPS and HUD callbacks ready” and then “Meridian received a valid GPS path” after setting a waypoint. Game updates may require a fresh profile. The supplied preview uses simulated turns and an enlarged arrow. Offline tests cover the local game profile, route samples, camera heading and rendering. Live gameplay still needs verification.
 
-See the [Coastline guide](https://github.com/M4cs/vi-mods/tree/master/mods/Coastline) and Notices.txt for host compatibility and credits. The repository includes the navigation code and offline checker.
+See the [ViCore guide](https://github.com/M4cs/vi-mods/tree/master/mods/ViCore) and Notices.txt for host compatibility and credits. The repository includes the navigation code and offline checker.

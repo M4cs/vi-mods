@@ -10,8 +10,8 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
 add_compile_options(/EHsc /utf-8 /bigobj $<$<CONFIG:Release>:/O2> $<$<CONFIG:Release>:/Gy>)
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 
-# Coastline shares its frame callback with ScooterPreview and Meridian.
-set(host "${PROJECT_SOURCE_DIR}/mods/Coastline")
+# One native profile, script scheduler and DX12 overlay for every mod.
+set(host "${PROJECT_SOURCE_DIR}/mods/ViCore")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${host}/prepare.py" "${host}/frame_host.h"
     third_party/vise/core/src/core_dll.cpp third_party/vise/core/src/dx12_imgui_overlay.cpp
@@ -35,9 +35,9 @@ foreach(file IN LISTS mod_files)
     add_subdirectory("${dir}")
 endforeach()
 
-add_executable(Check mods/Coastline/check.cpp mods/Coastline/hud.cpp)
-target_include_directories(Check PRIVATE "${PROJECT_BINARY_DIR}" mods/Meridian)
+add_executable(Check mods/Coastline/check.cpp mods/Coastline/hud.cpp mods/ViCore/fonts.cpp)
+target_include_directories(Check PRIVATE "${PROJECT_BINARY_DIR}" mods/Meridian mods/ViCore)
 target_link_libraries(Check PRIVATE vise::dx12_overlay vise::luau_host_api)
-target_compile_definitions(Check PRIVATE VISE_CORE_HAS_DX12_OVERLAY=1 VISE_BUILDING_CORE_DLL NOMINMAX WIN32_LEAN_AND_MEAN)
-add_dependencies(Check Coastline Meridian)
+target_compile_definitions(Check PRIVATE VI_TEST VISE_CORE_HAS_DX12_OVERLAY=1 VISE_BUILDING_CORE_DLL NOMINMAX WIN32_LEAN_AND_MEAN)
+add_dependencies(Check ViCore Coastline Meridian)
 add_test(NAME DashboardAndGPS COMMAND Check WORKING_DIRECTORY "$<TARGET_FILE_DIR:Check>")
