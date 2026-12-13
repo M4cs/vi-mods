@@ -2,10 +2,11 @@
 
 [![Windows releases](https://github.com/M4cs/vi-mods/actions/workflows/release.yml/badge.svg?branch=master)](https://github.com/M4cs/vi-mods/actions/workflows/release.yml) [![Latest release](https://img.shields.io/github/v/release/M4cs/vi-mods?label=download&color=167c70)](https://github.com/M4cs/vi-mods/releases/latest)
 
-Small HUD mods for **Grand Theft Auto VI** story mode on [Vodka](https://github.com/skuza-oss/vodka). Built for Windows x64, Vodka 0.7.0 and Scarlett 1.0.2.1.
+Independent mods for **Grand Theft Auto VI** story mode on [Vodka](https://github.com/skuza-oss/vodka). Built for Windows x64, Vodka 0.7.0 and Scarlett 1.0.2.1.
 
 | Download | What it adds | Controls |
 | --- | --- | --- |
+| [Fitment.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Fitment.zip) | Per-car suspension, camber, offset and wheel size | **F1** |
 | [Coastline.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Coastline.zip) | Simple and Large vehicle instruments | **F3** |
 | [Meridian.zip](https://github.com/M4cs/vi-mods/releases/latest/download/Meridian.zip) | Holographic GPS guidance | **F4** |
 | [ScooterPreview.zip](https://github.com/M4cs/vi-mods/releases/latest/download/ScooterPreview.zip) | 317 vehicle previews in Scooter Bros | Automatic |
@@ -13,7 +14,7 @@ Small HUD mods for **Grand Theft Auto VI** story mode on [Vodka](https://github.
 
 ## Install
 
-1. Close the game. Download the ZIPs you want. The three HUD ZIPs include **ViCore.dll**. Pinpoint runs alone. To install only one feature, download just its ZIP. Use ZIPs from the same release when combining mods.
+1. Close the game. Download the ZIPs you want. The four overlay ZIPs include **ViCore.dll**. Pinpoint runs alone. To install only one feature, download just its ZIP. Use ZIPs from the same release when combining mods.
 2. Extract the contents directly into the `mods` folder beside `vodka.exe`. Keep the `ScooterPreview` folder beside `ScooterPreview.dll`. Keep one copy of ViCore. Update or remove pre-ViCore copies of Coastline and ScooterPreview. Back up any custom `Paint.ini` before upgrading.
 3. Start Vodka with native mods enabled. Open one menu at a time. Use the D-pad or left stick to adjust settings and **B** to close.
 
@@ -22,6 +23,14 @@ For AmericasLauncher source builds, paste this path into File Explorer.
 ```text
 %LOCALAPPDATA%\AmericasLauncher\sources\vodka\target\release\mods
 ```
+
+## Fitment
+
+Stop in the driver's seat and press **F1**. Adjust the front and rear axles independently, preview each change on your car, then choose **Save for this car**. The setup returns when you drive the same model and plate again. Optional parked drop lowers the car when stopped.
+
+[![Fitment axle controls](docs/previews/fitment.png)](mods/Fitment/)
+
+[Controls and supported vehicles](mods/Fitment/) · [Geometry credits](third_party/vi_stance/)
 
 ## Coastline
 
@@ -47,7 +56,7 @@ Set a waypoint and a floating arrow follows the GPS route above the road. Adjust
 
 ## ScooterPreview
 
-Highlight a vehicle in the Scooter Bros list to see its model in the upper right. The preview uses the phone's focused entry and vehicle model hash. Stock illustrations are included for 317 models. For an optional in-game photo, press **F2** on the row, close the phone, frame your vehicle and press **F2** again. **Shift + F2** arms a one-time automatic photo when you enter a matching model and park in third person for three seconds. **Ctrl + F2** cancels. The optional local studio renders compatible stored parts and paint. **Ctrl + Shift + F2** learns parts from a matching vehicle on the next drive. You can assign separate images or paint to individual entries, including two copies of the same model.
+Highlight a vehicle in the Scooter Bros list to see its model in the upper right. The preview uses the phone's focused entry and vehicle model hash. Stock illustrations are included for 317 models. For an optional in-game photo, press **F2** on the row, close the phone, frame your vehicle and press **F2** again. **Shift + F2** arms a one-time automatic photo when you enter a matching model and park in third person for three seconds. **Ctrl + F2** cancels. The optional local studio renders compatible stored parts and paint. Confirm a delivery and get in to learn the fitted parts automatically. **Ctrl + Shift + F2** learns parts from a matching vehicle on the next drive. You can assign separate images or paint to individual entries, including two copies of the same model.
 
 <p>
   <img src="docs/previews/comet.png" alt="Comet S2 card" width="32%">

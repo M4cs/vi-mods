@@ -2,6 +2,7 @@
 #include "../ViCore/host.cpp"
 #include "hologram.h"
 #include <iostream>
+#include "../Fitment/menu.h"
 #include <objidl.h>
 #include <gdiplus.h>
 #pragma comment(lib,"gdiplus.lib")
@@ -73,7 +74,7 @@ static void check(const wchar_t* exe){
     auto profile=parse_profile_json(profileJSON);
     auto db=parse_native_map_json(nativeJSON);
     REQUIRE(profile.error==ProfileError::none);
-    REQUIRE(db.error==NativeMapError::none && db.entries.size()==37);
+    REQUIRE(db.error==NativeMapError::none && db.entries.size()==38);
     XINPUT_GAMEPAD p{};
     p.wButtons=XINPUT_GAMEPAD_A|XINPUT_GAMEPAD_DPAD_LEFT;
     REQUIRE(decode(p)==(Accept|Left));
@@ -119,7 +120,7 @@ static void check(const wchar_t* exe){
         REQUIRE(!memcmp(bytes.data()+0x24ef650,storage,sizeof storage));
         configure(GetModuleHandle(nullptr),base);REQUIRE(transmission&&customization&&powertrain);
         transmission=false;
-        puts("Profile, script context, script tick, gearbox checks and 37/37 native identities matched.");
+        puts("Profile, script context, script tick, gearbox checks and 38/38 native identities matched.");
     }
     NativeRegistry reg;
     for(auto& e:db.entries)REQUIRE(reg.register_native(e.hash,fake,(void*)e.hash,e.name)==VISE_OK);
@@ -366,12 +367,19 @@ static void reel(bool film){
     }
     FILE* file=film?fopen("motion.bgra","wb"):nullptr;
     nav::Motion motion;
-    for(int frame=-1;frame<(film?420:0);++frame){
+    for(int frame=-2;frame<(film?420:0);++frame){
         pixels=base;
         ImGui::NewFrame();
         auto canvas=navCanvas(false,0);
         nav::Options cfg;
-        if(frame<0){
+        if(frame==-2){
+            fit::View demo;
+            demo.plate="COAST 01";demo.ready=true;demo.dirty=true;
+            demo.note="Live preview. Save to keep this setup.";
+            demo.profile={-32,-28,30,40,-32,-22,100,102,105,112};
+            demo.profile.park_drop_mm=25;
+            fit::paint(canvas,demo,fit::Camber,fit::Both,.74f,332,12);
+        }else if(frame<0){
             for(int i=0;i<6;i++){
                 cfg.tint=i;
                 nav::P pos{160.f+320*(i%3),100.f+238*(i/3)};
@@ -414,7 +422,7 @@ static void reel(bool film){
 
         if(frame<0){
             Gdiplus::Bitmap bmp(W,H,W*4,PixelFormat32bppARGB,(BYTE*)pixels.data());
-            REQUIRE(bmp.Save(L"Meridian.png",&png,nullptr)==Gdiplus::Ok);
+            REQUIRE(bmp.Save(frame==-2?L"Fitment.png":L"Meridian.png",&png,nullptr)==Gdiplus::Ok);
         }else REQUIRE(file&&fwrite(pixels.data(),4,pixels.size(),file)==pixels.size());
     }
     if(file)fclose(file);

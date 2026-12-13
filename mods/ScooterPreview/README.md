@@ -1,4 +1,4 @@
-# ScooterPreview 1.5 · Native selection preview
+# ScooterPreview 1.6 · Native selection preview
 
 Highlight a vehicle in the Scooter Bros list. The card in the upper right follows the focused entry and hides on empty slots or when you leave the list. The first card waits one second for the app splash. Scrolling has no added delay. Photos are optional. The mod works in offline story mode on Vodka for Windows x64 with Scarlett 1.0.2.1.
 
@@ -12,19 +12,21 @@ For an existing 317-image catalog, replace the DLLs and leave your local folder 
 
 After 400 ms on a row, the mod checks its stored ID against the vehicle setup table, verifies that the kit resolves to the same model, and reads the part hashes and available paint traits. A verified primary color can tint the stock image immediately. Each setup has its own local cache key. A changed part list gets a new key.
 
-**Ctrl + Shift + F2** on a highlighted entry arms a one-time equipment read. Use this if the game has no matching stored setup. Call the vehicle, enter it in third person and park for three seconds. Choose the correct car when you have duplicates. The driver check can verify the model, but cannot distinguish two spawned cars of that model. The mod reads the fitted items without taking a photo. **Ctrl + F2** cancels. ScooterPreview.log records the result.
+**Automatic on delivery**. Confirm the highlighted entry with A, Enter or a left click and enter the matching vehicle within three minutes. After about a second in the driver's seat, ScooterPreview reads the fitted parts and queues a local render if Studio is configured. You can start driving immediately. A matching cached PNG is reused. No photo is taken. A different model or a cancelled selection clears the request. If two cars share a model, enter the one you called. To disable this, set `AutoLearn=0` under `[Studio]` in `ScooterPreview/Studio.ini` and restart.
 
-Photos have priority, followed by imported Stored images, a matching studio render, and then the stock card. Move an existing photo out of Photos to reveal a studio render. Paint.ini applies to stock cards.
+**Ctrl + Shift + F2** on a highlighted entry arms a manual equipment read. Use this if the confirmation was missed. Call the vehicle, enter it in third person and park for three seconds. Choose the correct car when you have duplicates. The driver check can verify the model, but cannot distinguish two spawned cars of that model. The mod reads the fitted items without taking a photo. **Ctrl + F2** cancels. ScooterPreview.log records the result.
+
+A newer studio PNG replaces an older photo or imported image on the card. A fresh photo can override the render. When both manual sources exist, Photos wins over Stored. The stock card remains available while rendering. Paint.ini applies to stock cards.
 
 ### Optional local studio
 
-For a 3D render with fitted wheels, body parts and supported finishes, use the [local studio setup](https://github.com/M4cs/vi-mods/blob/master/mods/ScooterPreview/STUDIO.md). It needs a separate local index from your own game, SixNG and Blender. The ordinary ZIP includes the 317 cards, native selection, paint lookup, equipment reader and in-game photo tools. It omits the external renderer and private data.
+For a 3D render with fitted wheels, body parts and supported finishes, use the [local studio setup](https://github.com/M4cs/vi-mods/blob/master/mods/ScooterPreview/STUDIO.md). It needs a separate local index from your own game, SixNG and Blender. The ordinary ZIP includes the 317 cards, native selection, paint lookup, equipment reader and in-game photo tools. The ZIP includes the setup scripts in **StudioTools**. Follow **StudioTools/STUDIO.md** for fitted renders. Blender, SixNG, the local index and private data are excluded.
 
 The first studio render can take tens of seconds. It runs one job at a time in a background Blender process. Later visits reuse the local PNG. A studio render approximates materials, decals and details such as brakes and plates. For the exact visible result use a photo.
 
 ## How it selects a vehicle
 
-ScooterPreview reads the active vehicle-management controller inside the game. The focus event's row ID selects a stored record. The reader checks the current screen, section, row ID, empty flag, wrapper and model before it uses that record. It rechecks the selection after preparing the image. All lookups are read-only. Selection never uses OCR, screen capture, phone-name matching or controller tracking. The old aliases file has no effect.
+ScooterPreview reads the active vehicle-management controller inside the game. The focus event's row ID selects a stored record. The reader checks the current screen, section, row ID, empty flag, wrapper and model before it uses that record. It rechecks the selection after preparing the image. All lookups are read-only. Selection never uses OCR, screen capture, phone-name matching or controller tracking. Button input is used separately to recognize the delivery request. The old aliases file has no effect.
 
 A verified model hash picks one of 317 bundled stock illustrations with a standard finish and stand-in wheels. The caption uses the catalog name. Stock cards use generic paint and parts. The phone record gives us a model and a stored ID, but no verified garage image. A photo captures the visible paint, wheels, bodywork and livery at the time of the shot. ScooterPreview does not spawn vehicles, change the camera or alter saves.
 
@@ -46,7 +48,7 @@ Photos stay local in `ScooterPreview/Photos/<model>-<record>.png` at 816 x 423. 
 
 ## Per-vehicle images and paint
 
-Open **ScooterPreview.log** beside the DLL. Highlight a car, then look for the key after the focus number in the latest `[1.5]` entry. A key such as `growler-00000038` combines the model ID and the game’s vehicle record ID. The example is illustrative. Use your own key.
+Open **ScooterPreview.log** beside the DLL. Highlight a car, then look for the key after the focus number in the latest `[1.6]` entry. A key such as `growler-00000038` combines the model ID and the game’s vehicle record ID. The example is illustrative. Use your own key.
 
 1. To display your own image, place a PNG at `ScooterPreview/Stored/growler-00000038.png`. Create the Stored directory if needed. A wide 432 × 224 image works well. The mod preserves its aspect ratio and colors. Maximum dimensions are 4096 × 4096.
 2. To recolor a stock illustration instead, edit `ScooterPreview/Paint.ini`. Use six-digit RGB colors. Individual records take priority over model defaults.

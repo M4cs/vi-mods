@@ -1,4 +1,5 @@
 #include "gpu.h"
+#include "delivery.h"
 #include <cstdio>
 #define TEST(c) do{if(!(c)){printf("Scooter check failed at line %d\n",__LINE__);exit(1);}}while(0)
 using namespace scooter;
@@ -6,6 +7,24 @@ template<class T> void put(Addr p,T value){memcpy(reinterpret_cast<void*>(p),&va
 
 static void testSelection(const Catalog& cars){
     constexpr uint64_t growler=0x45f41128d3e3cce2ULL,comet=0xf061c09618df81f2ULL;
+    {
+        Selection one{growler,11,0,0},two{growler,12,1,0};
+        Delivery d;
+        TEST(!d.poll(one,true,false,false,{},1000));
+        TEST(!d.poll(one,true,true,false,{},1010));
+        TEST(!d.poll({},false,false,false,{growler,2,false},1600));
+        TEST(d.poll({},false,false,false,{growler,2,false},2800)&&d.order.vehicle==11);
+        d.clear();
+        TEST(!d.poll(one,true,true,false,{},3000));
+        TEST(!d.poll(two,true,false,false,{},3010)&&!d.order);
+        TEST(!d.poll(two,true,true,false,{growler,2,false},3100));
+        TEST(!d.poll({},false,false,false,{growler,2,false},5000));
+        TEST(!d.poll({},false,false,false,{comet,3,false},5400)&&!d.order);
+        TEST(!d.poll(one,true,true,false,{},6000));
+        TEST(!d.poll(one,true,false,true,{},6010)&&!d.order);
+        TEST(!d.poll(one,true,true,false,{},6200));
+        TEST(!d.poll({},false,false,false,{growler,4,true},210000)&&!d.order);
+    }
     constexpr Word kind=0x11223344;
     alignas(8) array<uint8_t,0x4000> arena{};
     Addr base=Addr(arena.data()),table=base+0x10,slots=base+0x20,b=base+0x200;

@@ -12,6 +12,7 @@ exports = {
     "Coastline": ("CoastlineDrawV1",),
     "Meridian": ("MeridianFrameV1", "MeridianTickV1"),
     "ScooterPreview": ("ScooterFrameV1",),
+    "Fitment": ("FitmentTickV1", "FitmentFrameV1"),
     "Pinpoint": (),
 }
 

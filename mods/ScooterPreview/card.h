@@ -40,9 +40,22 @@ bool drawCard(Surface& frame,fs::path dir,const Model &car,uint32_t vehicle=scoo
     }
     auto studio=scooter::lookup(dir,key);
     bool rendered=false;
-    if(!custom&&!studio.path.empty()){
-        image=make_unique<Bitmap>(studio.path.c_str());
-        rendered=image->GetLastStatus()==Ok&&image->GetWidth()==816&&image->GetHeight()==423;
+    // Prefer the studio by default. A later explicit photo or imported
+    // image overrides that render until the fit changes.
+    error_code stampError;
+    auto manual=dir/(photo?L"Photos":L"Stored")/(key+L".png");
+    bool prefer=!custom;
+    if(custom&&!studio.path.empty()){
+        auto saved=fs::last_write_time(manual,stampError);
+        if(!stampError){
+            auto built=fs::last_write_time(studio.path,stampError);
+            prefer=!stampError&&built>saved;
+        }
+    }
+    if(prefer&&!studio.path.empty()){
+        auto candidate=make_unique<Bitmap>(studio.path.c_str());
+        rendered=candidate->GetLastStatus()==Ok&&candidate->GetWidth()==816&&candidate->GetHeight()==423;
+        if(rendered){image=std::move(candidate);custom=photo=false;}
     }
     if(!custom&&!rendered)image=make_unique<Bitmap>((dir/(car.id+L".png")).c_str());
     if(image->GetLastStatus()!=Ok)return false;

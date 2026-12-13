@@ -109,7 +109,7 @@ struct Studio {
         auto e=garage.read(sel);
         if(e)return publish(*model,sel.vehicle,*e)||reload;
         char note[160]{};
-        snprintf(note,sizeof note,"No verified stored setup for %ls (%u states). Ctrl+Shift+F2 learns on next drive.",
+        snprintf(note,sizeof note,"No verified stored setup for %ls (%u states). Live fit available on delivery.",
                  key.c_str(),at<Word>(garage.records));
         log(dir,note);
         return reload;

@@ -36,7 +36,7 @@ foreach(file IN LISTS mod_files)
 endforeach()
 
 add_executable(Check mods/Coastline/check.cpp mods/Coastline/hud.cpp mods/ViCore/fonts.cpp)
-target_include_directories(Check PRIVATE "${PROJECT_BINARY_DIR}" mods/Meridian mods/ViCore)
+target_include_directories(Check PRIVATE third_party/vi_stance/include "${PROJECT_BINARY_DIR}" mods/Meridian mods/ViCore)
 target_link_libraries(Check PRIVATE vise::dx12_overlay vise::luau_host_api)
 target_compile_definitions(Check PRIVATE VI_TEST VISE_CORE_HAS_DX12_OVERLAY=1 VISE_BUILDING_CORE_DLL NOMINMAX WIN32_LEAN_AND_MEAN)
 add_dependencies(Check ViCore Coastline Meridian)

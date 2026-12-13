@@ -191,7 +191,19 @@ static Sample sample(){
                        game.call<bool>(VEHICLE::IS_VEHICLE_ON_ALL_WHEELS,v));
     return s;
 }
+using FitTick=bool(*)(U,U,U,U,float,bool);
+static std::atomic<nav::Frame> fitFrame{};
 static void VISE_CALL tick(void*,double){
+    static FitTick fitTick=nullptr;
+    static U nextFit=0;
+    if(!fitTick&&GetTickCount64()>=nextFit){
+        nextFit=GetTickCount64()+1500;
+        if(auto mod=GetModuleHandleW(L"Fitment.dll")){
+            auto frame=reinterpret_cast<nav::Frame>(GetProcAddress(mod,"FitmentFrameV1"));
+            auto callback=reinterpret_cast<FitTick>(GetProcAddress(mod,"FitmentTickV1"));
+            if(frame&&callback){fitTick=callback;fitFrame.store(frame);}
+        }
+    }
     static U retry=0;
     if(!navigationTick&&GetTickCount64()>=retry&&navApi){
         retry=GetTickCount64()+3000;
@@ -214,9 +226,15 @@ static void VISE_CALL tick(void*,double){
             game.invoke_void(PAD::DISABLE_CONTROL_ACTION,group,hash,true);
     }
 #ifndef VI_TEST
-    if(!GetModuleHandleW(L"Coastline.dll")&&!GetModuleHandleW(L"ScooterPreview.dll"))return;
+    if(!GetModuleHandleW(L"Coastline.dll")&&!GetModuleHandleW(L"ScooterPreview.dll")&&!fitTick)return;
 #endif
     auto s=sample();
+    if(fitTick){
+        bool car=s.ride && s.face!=Hidden && s.face!=Moto;
+        auto h=car?current:Handle{};
+        if(fitTick(h.lo,h.hi,s.model,car?s.ride:0,s.speed,s.cinema||s.phone)&&car)
+            game.invoke_void(PHYSICS::ACTIVATE_PHYSICS,h);
+    }
     static Spool spool;
     s.boost=spool.update(s);
     if(!s.ride){current={};alerts={};}
@@ -225,7 +243,7 @@ static void VISE_CALL tick(void*,double){
 }
 vise_status_t VISE_CALL start(const vise_host_api_v1* host,vise_plugin_info_v1* info){
     vise::Host api(host);
-    if(auto r=vise::fill_info(info,"ViCore","1.0.0","ViCore");r!=VISE_OK)return r;
+    if(auto r=vise::fill_info(info,"ViCore","1.1.0","ViCore");r!=VISE_OK)return r;
     navApi=host;
     game.bind(api);
     api.log(VISE_LOG_INFO,transmission?"ViCore gearbox profile ready":"ViCore direction fallback");
@@ -252,6 +270,12 @@ void draw(){
         if(busy)padUntil.store(now+145);
     }
     banner::watch.requested=watch;
-    renderNavigation(busy);
+    bool route=renderNavigation(busy);
+    if(auto frame=fitFrame.load()){
+        static bool menu=false;
+        auto c=navCanvas(busy||route,menu&&!busy&&!route?readController(now):0);
+        menu=frame(&c);
+        if(menu)padUntil.store(now+145);
+    }
 }
 }

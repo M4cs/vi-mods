@@ -7,7 +7,7 @@ HMODULE self;
 atomic<Stream*> channel{nullptr};
 void logLine(const fs::path& dir,const char* msg){
     ofstream log(dir.parent_path()/L"ScooterPreview.log",ios::app);
-    log<<"[1.5] "<<msg<<"\n";
+    log<<"[1.6] "<<msg<<"\n";
 }
 void watch(fs::path dir){
     auto db=loadModels(dir);

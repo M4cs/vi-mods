@@ -2,6 +2,8 @@
 #include <vise/process_scanner.hpp>
 #include "selection.h"
 #include "shutter.h"
+#include "delivery.h"
+#include "controller.h"
 
 namespace scooter {
 inline bool profileMatches(Addr base){
@@ -31,6 +33,9 @@ inline void runSelection(preview_gpu::Stream& stream,const Catalog& cars,const f
     Studio studio(dir,log);
     SplashGate splash;
     preview_gpu::Shutter shutter;
+    Delivery delivery;
+    const auto ini=dir/L"Studio.ini";
+    bool autoLearn=GetPrivateProfileIntW(L"Studio",L"AutoLearn",1,ini.c_str())!=0;
     Selection previous{};
     shared_ptr<preview_gpu::Card> card;
     bool bound=false,screenSeen=false,ownerSeen=false;
@@ -66,6 +71,25 @@ inline void runSelection(preview_gpu::Stream& stream,const Catalog& cars,const f
                 log(dir,detail);
                 // Loading a PNG may outlive the focused row. Recheck before display.
                 if(reader.poll(heap,type,GetTickCount64())!=selected){previous={};card.reset();continue;}
+            }
+        }
+        if(autoLearn && (reader.hasScreen||delivery.order||now-delivery.lastFocus<250)){
+            auto down=[](int k){return (GetAsyncKeyState(k)&0x8000)!=0;};
+            bool focused=preview_gpu::foreground();
+            unsigned buttons=focused&&(reader.hasScreen||now-delivery.lastFocus<250)?coast::readController(now):0;
+            bool accept=focused&&((buttons&coast::Accept)||down(VK_RETURN)||down(VK_LBUTTON));
+            bool back=shutter.target || (focused&&((buttons&coast::Cancel)||down(VK_BACK)||down(VK_ESCAPE)||
+                      (down(VK_CONTROL)&&down(VK_F2))));
+            preview_gpu::Drive drive{};
+            if(preview_gpu::sampleDrive(drive) &&
+               delivery.poll(selected,reader.hasScreen,accept,back,drive,now)){
+                try{
+                    auto m=modelByHash(cars,delivery.order.model);
+                    if(m&&studio.learn(base,*m,delivery.order.vehicle,drive.ride)){
+                        log(dir,"Automatic delivery matched. Equipment cached.");
+                        delivery.clear();
+                    }
+                }catch(...){log(dir,"Automatic delivery preview unavailable.");delivery.clear();}
             }
         }
         bool hint=shutter.notice && now<shutter.noticeUntil;

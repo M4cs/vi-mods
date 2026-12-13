@@ -27,6 +27,11 @@ def check_cards(folder):
 
 def package(name, dependencies, binary_dir, out):
     files = {"Notices.txt": ROOT / "Notices.txt"}
+    if name == "ScooterPreview":
+        for tool in ("STUDIO.md", "prepare_studio.py", "models.py", "studio_render.py"):
+            files[f"StudioTools/{tool}"] = MODS / name / tool
+    if name == "Fitment":
+        files["VI-Stance-LICENSE.txt"] = ROOT / "third_party/vi_stance/LICENSE"
     for mod in [name, *dependencies]:
         dll = binary_dir / f"{mod}.dll"
         if dll.read_bytes()[:2] != b"MZ":

@@ -38,13 +38,14 @@ static nav::Canvas navCanvas(bool busy,unsigned pad){
             ImGui::GetForegroundDrawList()->AddText(font,size,{roundf(a.x-align*width),roundf(a.y-size*.5f)},col,text);
         }};
 }
-static void renderNavigation(bool busy){
+static bool renderNavigation(bool busy){
     auto frame=navigationFrame.load();
-    if(!frame)return;
+    if(!frame)return false;
     static bool menu=false;
     auto now=GetTickCount64();
     auto bridge=navCanvas(busy,menu&&!busy?readController(now):0);
     menu=frame(&bridge);
     if(menu)padUntil.store(now+145);
+    return menu;
 }
 }

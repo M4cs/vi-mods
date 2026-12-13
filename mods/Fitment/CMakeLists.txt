@@ -1,0 +1,23 @@
+set(ref "${PROJECT_SOURCE_DIR}/third_party/vi_stance")
+add_library(fitment_geometry STATIC "${ref}/src/vehicle.cpp" "${ref}/src/profile.cpp" "${ref}/src/visual_scale.cpp")
+target_include_directories(fitment_geometry PUBLIC "${ref}/include")
+target_link_libraries(fitment_geometry PUBLIC vise::sdk)
+
+add_library(Fitment SHARED plugin.cpp)
+target_link_libraries(Fitment PRIVATE fitment_geometry user32)
+target_compile_definitions(Fitment PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+
+add_executable(CheckFitment check.cpp)
+target_link_libraries(CheckFitment PRIVATE fitment_geometry)
+target_compile_definitions(CheckFitment PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+add_test(NAME FitmentControls COMMAND CheckFitment)
+add_executable(CheckSession session_tests.cpp)
+target_link_libraries(CheckSession PRIVATE fitment_geometry user32)
+target_compile_definitions(CheckSession PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+add_test(NAME FitmentVehicleLifetime COMMAND CheckSession)
+
+foreach(case geometry_math profile recovery_math visual_scale)
+    add_executable(fit_${case} "${ref}/tests/${case}_tests.cpp")
+    target_link_libraries(fit_${case} PRIVATE fitment_geometry)
+    add_test(NAME fit_${case} COMMAND fit_${case})
+endforeach()

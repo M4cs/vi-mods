@@ -122,9 +122,14 @@ def build(root, job):
         for arg, color in [('--paint',primary),('--paint2',secondary)]:
             if color!='ffffffff':
                 cmd.extend([arg,color[-6:]])
-        for name in cfg['parts']:
-            if name.startswith(('rim_','tyre_')):
-                cmd.extend(['--'+name.split('_')[0],name])
+        # SixNG accepts one override per type. Aero covers are accessories,
+        # not replacements for the wheel they attach to. Keep all original
+        # part IDs in the configuration even for mixed front/rear setups.
+        for kind in ('rim','tyre'):
+            candidates = [name for name in cfg['parts'] if name.startswith(kind+'_')
+                          and not name.startswith(kind+'_aerocover_')]
+            if candidates:
+                cmd.extend(['--'+kind,candidates[0]])
         env=dict(os.environ,RAYON_NUM_THREADS="3")
         result=subprocess.run(cmd,cwd=temp,env=env,timeout=300,stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -136,6 +141,7 @@ def build(root, job):
             raise ValueError("Missing wheel geometry")
         render(glb,temp/'render.png')
         os.replace(temp/'render.png', job.with_suffix('.png'))
+        job.with_suffix('.error').unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
