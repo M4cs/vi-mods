@@ -40,12 +40,15 @@ Clips default to a full-width crop that excludes the compass, money counter and 
 | Seek back / forward 1 second | [ / ] | Hold left stick click, tap D-pad left / right |
 | Seek by 0.25 seconds | Shift with [ / ] | |
 | Play / pause camera sequence | Space | Y |
+| Restart sequence and export automatically | Shift + Space | |
 | Remove current key / all keys | Delete / Ctrl + Delete | |
 | Return to gameplay framing | R | |
 | Hide Director controls | H | A |
 | Write / reload camera sequence | P / Shift + P | |
 | Save current rolling clip | F12 | Right stick click |
 | Exit camera | Backspace or F11 | B |
+
+For rollers, use **Shift + Space** to restart a saved path and arm a single automatic export. Wait for the export notice before leaving Director. Moving the camera manually, seeking, pausing, changing rig or exiting cancels it. The same 30-second and 320 MiB rolling limits apply. Shorter paths leave more room for detailed scenes.
 
 The six rigs are Free camera, Chase, Roller, Orbit, Drone and Track subject. The last one holds a stationary camera aimed at the moving subject. Aim manually in Orbit or Track subject to detach. Free camera is limited to 95 metres from the subject. Camera collision is not implemented. Allow clearance near walls. F11 and Backspace return to normal play. The camera also releases on a subject change, lost focus, phone use or cutscene when the game thread updates.
 

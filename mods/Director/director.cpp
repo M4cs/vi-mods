@@ -118,6 +118,9 @@ struct Editor {
     Lens camera;
     Take take;
     U missed=0,retryAt=0,reportAt=0;
+    Pose previousShot{};
+    bool previousValid=false;
+    U exportFrom=0,finishAt=0;
     bool verify(Inv& inv,Pose& shot,U now){
         auto p=inv.try_call<vise::Vec3>(CAMERA::GET_FINAL_RENDERED_CAM_COORD);
         auto f=inv.try_call<float>(CAMERA::GET_FINAL_RENDERED_CAM_FOV);
@@ -125,6 +128,11 @@ struct Editor {
         float delta=p?(point(*p)-shot.p).norm():-1;
         bool measured=p&&std::isfinite(delta)&&f&&*f>=1&&*f<=130;
         bool matched=measured?delta<.85f&&std::abs(*f-shot.fov)<3:visible;
+        // On a moving subject the rendered frame can be one script tick
+        // behind. Compare to both commands before declaring an override.
+        if(measured&&previousValid&&visible&&(point(*p)-previousShot.p).norm()<.85f&&std::abs(*f-previousShot.fov)<3)
+            matched=true;
+        previousShot=shot;previousValid=true;
         if(measured){
             shot.p=point(*p);shot.fov=*f;
             if(auto r=inv.try_call<vise::Vec3>(CAMERA::GET_FINAL_RENDERED_CAM_ROT,2);r&&std::isfinite(point(*r).norm()))shot.r=point(*r);
@@ -175,7 +183,7 @@ struct Editor {
     U last=0,updated=0;
     int timer=-1;
     void leave(Capture& c){
-        take.stop();missed=reportAt=0;
+        take.stop();missed=reportAt=exportFrom=finishAt=0;previousValid=false;
         if(camera.active()){
             bool ok=camera.end();
             log(ok?"Returned to gameplay camera":"Camera release failed");
@@ -284,11 +292,34 @@ struct Editor {
                     rig.path=!seq.keys.empty();
                 }
                 if(input.pressed(VK_SPACE,XINPUT_GAMEPAD_Y)){
-                    if(seq.toggle())rig.path=true;
+                    exportFrom=finishAt=0;
+                    if(input.edge[VK_SPACE]&&input.down(VK_SHIFT)&&seq.keys.size()>1){
+                        if(!c.enabled||c.failed||c.saving)c.tell("Enable recording and finish the current export first");
+                        else{
+                            seq.go(seq.keys.front().time);
+                            seq.toggle();rig.path=true;exportFrom=now;
+                            c.tell("Auto export armed",1200);
+                        }
+                    }else if(seq.toggle())rig.path=true;
                     else c.tell("Set keys at two different times");
                 }
                 auto move=input.movement();
                 rig.update(t,move,dt,input.down(VK_SHIFT)?12.f:input.down(VK_CONTROL)?1.f:4.f);
+                if(exportFrom){
+                    if(!rig.path||seq.keys.empty()||!c.enabled||c.failed||videoKey||seekDir||
+                       input.pressed('K',XINPUT_GAMEPAD_X)||input.pressed('P')||
+                       (input.tapped&XINPUT_GAMEPAD_RIGHT_THUMB)){
+                        exportFrom=finishAt=0;
+                    }else if(!seq.playing){
+                        if(!finishAt)finishAt=now+250;
+                        if(now>=finishAt){
+                            auto clip=c.snapshot();
+                            while(!clip.empty()&&clip.front()->time<exportFrom+75)clip.pop_front();
+                            if(!clip.empty()&&clip.front()->time>exportFrom+350)log("Auto export starts late: rolling buffer limit");
+                            exportFrom=finishAt=0;c.save(std::move(clip));
+                        }
+                    }
+                }
             }
             auto shot=take.running?take.sample(dt):rig.pose;
             if(take.running&&take.hold>.7f){take.finish(c);leave(c);return {};}

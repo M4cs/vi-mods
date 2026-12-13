@@ -61,7 +61,11 @@ int main(){
     REQUIRE(tick(VK_OEM_6).time==1);
     REQUIRE(tick('K').marks.size()==2);
     REQUIRE(tick(VK_SPACE).running);
-    foreground=false;REQUIRE(!tick().live&&!rendering&&deleted==1);
+    tick();
+    keys[VK_SHIFT]=SHORT(0x8000);
+    REQUIRE(tick(VK_SPACE).running&&ed.exportFrom==now);
+    keys[VK_SHIFT]=0;
+    foreground=false;REQUIRE(!tick().live&&!rendering&&deleted==1&&!ed.exportFrom);
     foreground=true;REQUIRE(tick(VK_F11).live);
     cinema=true;REQUIRE(!tick().live&&!rendering&&deleted==2);
     cinema=false;
