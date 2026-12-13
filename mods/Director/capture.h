@@ -103,6 +103,7 @@ struct Capture {
     std::atomic<U> activeUntil{},epoch{};
     std::atomic<bool> enabled{true},started{},failed{},saving{},review{};
     std::mutex guard;
+    std::atomic<bool> widescreen{true};
     Buffer buffer;
     Motion pose{};
     std::string notice;
@@ -134,9 +135,11 @@ struct Capture {
                 Shot image;
                 {std::lock_guard lock(guard);if(request!=display)image=request;}
                 if(image){
-                    auto pixels=std::make_shared<Bytes>(codec.decode(image->jpeg,960,540,true));
+                    bool crop=widescreen.load();
+                    auto pixels=std::make_shared<Bytes>(codec.decode(image->jpeg,960,540,true,crop));
                     std::lock_guard lock(guard);
-                    preview=pixels;display=image;continue;
+                    if(request&&crop==widescreen.load()){preview=pixels;display=image;}
+                    continue;
                 }
             }
             Sleep(enabled?4:60);
@@ -175,7 +178,7 @@ struct Capture {
         if(clip.size()<2){tell("Waiting for more frames");return;}
         if(saving.exchange(true)){tell("Export already running");return;}
         try{
-            std::thread([this,frames=std::move(clip)]{
+            std::thread([this,frames=std::move(clip),crop=widescreen.load()]{
                 SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_BELOW_NORMAL);
                 try{
                     Apartment com;
@@ -186,7 +189,7 @@ struct Capture {
                         t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,t.wMilliseconds);
                     auto file=dir/(std::string(name)+".mp4");
                     if(fs::exists(file)||fs::exists(dir/(std::string(name)+".csv")))throw E_FAIL;
-                    movie(file,frames);
+                    movie(file,frames,crop);
                     tell(std::string("Saved  ")+name+".mp4",4200);
                     log(std::string("Saved ")+name);
                 }catch(HRESULT hr){

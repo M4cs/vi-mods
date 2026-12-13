@@ -1,4 +1,4 @@
-# Director 0.1 · live camera and instant clips
+# Director 0.2 · live camera and instant clips
 
 For offline story mode on Windows x64, Vodka and Scarlett 1.0.2.1. Close the game and put Director.dll and the included ViCore.dll together in the mods folder beside vodka.exe. Keep a single copy of ViCore 1.2. No other feature mod is required. Remove Director.dll with the game closed to uninstall.
 
@@ -9,6 +9,12 @@ Use the game's Photo Studio shutter or press **Alt + F12**. Hide any native phot
 The Vodka build tested here returns an unsupported result in its screenshot provider. Director checks the capture provider IDs, object layout and exact unsupported implementation before substituting a process-local method table for the capture object. The callback requests a PNG and preserves the original return value. It does not invent a console media ID, write to game saves or patch the on-disk runner. Other builds can still use **Alt + F12** even if the Photo Studio provider is unavailable. Check `mods/Director/Director.log` for connection status.
 
 Stills use the full presented frame, independent of video resolution. For 3840 × 2160 images, choose that output size before launching Vodka. Use a native render scale if your machine supports it. A 1080p session produces 1080p PNGs. A 10-bit display buffer is converted to 8 bits per channel. The mod does not tone-map HDR. Press **Ctrl + F12** to turn off video buffering during a demanding photo session. Stills continue to work.
+
+## Clean widescreen
+
+Clips default to a full-width crop that excludes the compass, money counter and minimap in the standard 1080p driving layout. Director shows the framing as bars while the live camera is open. Press **H** or **A** to hide the editing controls. The MP4 contains only the picture between the bars, 1920 × 768 from a 1920 × 1080 frame. The crop does not change game settings or hide prompts, messages or menus drawn inside that area.
+
+**Shift + H** switches between widescreen and full frame for the current session. Review and export use the current choice even for earlier footage still in the buffer. Screenshots remain full frame.
 
 ## Make your first shot
 
@@ -79,6 +85,6 @@ Clips go to `mods/Director/Clips`. Each take includes a silent H.264 MP4 and a C
 
 - Capture starts automatically during focused gameplay. **Ctrl + F12** outside Review clears and toggles the in-memory buffer for this session. The mod writes video and motion data only when you request an export. No microphone, audio or desktop capture.
 - The ring holds up to 30 seconds or 320 MiB of JPEG data. A long pause or resolution change starts a new segment. A pending export can temporarily retain another buffer of frames. One MP4 exports at a time.
-- Video targets 30 fps, up to 1920 × 1080, at the source aspect ratio. Slow frames may repeat. A worker compresses frames and Windows Media Foundation encodes exports. Capture still uses GPU bandwidth, CPU and memory. Use Ctrl + F12 if performance drops.
-- ViCore captures before drawing mod overlays. Native HUD elements may appear. 8-bit RGBA, BGRA and 10-bit RGB are supported. HDR tone mapping is not implemented. Controller input uses XInput and some controls may overlap game bindings.
+- Video targets 30 fps, up to 1920 × 1080, before the optional crop. Slow frames may repeat. A worker compresses frames and Windows Media Foundation encodes exports. Capture still uses GPU bandwidth, CPU and memory. Use Ctrl + F12 if performance drops.
+- ViCore captures before drawing mod overlays. Full frame includes the native HUD. 8-bit RGBA, BGRA and 10-bit RGB are supported. HDR tone mapping is not implemented. Controller input uses XInput and some controls may overlap game bindings.
 - See `mods/Director/Director.log` for camera and export status. This is an experimental build. Verify camera return and a short export before filming a long session.

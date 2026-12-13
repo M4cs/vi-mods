@@ -30,6 +30,13 @@ struct Media {
     Media(){checked(MFStartup(MF_VERSION));}
     ~Media(){MFShutdown();}
 };
+// Keep the full rolling source. Crop at playback/export so the choice is
+// reversible in Review and the video never contains baked-in matte bars.
+struct Gate {UINT top,height;};
+inline Gate gate(UINT h,bool clean){
+    if(!clean)return {0,h};
+    return {h*96/1080&~1u,h*768/1080&~1u};
+}
 struct JPEG {
     ComPtr<IWICImagingFactory> factory;
     JPEG(){checked(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory)));}
@@ -60,7 +67,7 @@ struct JPEG {
         if(read!=result.size())throw E_FAIL;
         return result;
     }
-    Bytes decode(const Bytes& jpeg,UINT w,UINT h,bool preview){
+    Bytes decode(const Bytes& jpeg,UINT w,UINT h,bool preview,bool clean=false){
         ComPtr<IWICStream> stream;
         checked(factory->CreateStream(&stream));
         checked(stream->InitializeFromMemory(const_cast<BYTE*>(jpeg.data()),DWORD(jpeg.size())));
@@ -69,6 +76,15 @@ struct JPEG {
         ComPtr<IWICBitmapFrameDecode> frame;checked(dec->GetFrame(0,&frame));
         ComPtr<IWICBitmapScaler> scale;
         IWICBitmapSource* src=frame.Get();
+        ComPtr<IWICBitmapClipper> clipper;
+        if(clean){
+            UINT sw,sh;checked(src->GetSize(&sw,&sh));
+            auto g=gate(sh,true);
+            WICRect box{0,INT(g.top),INT(sw),INT(g.height)};
+            checked(factory->CreateBitmapClipper(&clipper));
+            checked(clipper->Initialize(src,&box));
+            src=clipper.Get();
+        }
         if(preview){
             checked(factory->CreateBitmapScaler(&scale));
             checked(scale->Initialize(src,w,h,WICBitmapInterpolationModeLinear));
@@ -116,11 +132,11 @@ inline size_t seek(const Clip& clip,U time){
     auto i=std::upper_bound(clip.begin(),clip.end(),time,[](U t,const Shot& f){return t<f->time;});
     return i==clip.begin()?0:size_t(i-clip.begin()-1);
 }
-inline void movie(const fs::path& file,const Clip& clip){
+inline void movie(const fs::path& file,const Clip& clip,bool clean=false){
     if(clip.size()<2)throw E_INVALIDARG;
     Media mf;
     JPEG codec;
-    UINT w=clip.front()->w,h=clip.front()->h;
+    UINT w=clip.front()->w,h=gate(clip.front()->h,clean).height;
     ComPtr<IMFSinkWriter> writer;
     checked(MFCreateSinkWriterFromURL(file.c_str(),nullptr,nullptr,&writer));
     auto type=[&](GUID subtype){
@@ -155,7 +171,7 @@ inline void movie(const fs::path& file,const Clip& clip){
     size_t last=SIZE_MAX;
     for(U i=0;i<count;i++){
         size_t slot=seek(clip,origin+(i*1000+15)/30);
-        if(last!=slot){rgb=codec.decode(clip[slot]->jpeg,w,h,false);last=slot;}
+        if(last!=slot){rgb=codec.decode(clip[slot]->jpeg,w,h,false,clean);last=slot;}
         ComPtr<IMFMediaBuffer> buffer;
         checked(MFCreateMemoryBuffer(DWORD(rgb.size()),&buffer));
         BYTE* data=nullptr;checked(buffer->Lock(&data,nullptr,nullptr));

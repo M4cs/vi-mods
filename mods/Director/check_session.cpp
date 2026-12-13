@@ -50,7 +50,11 @@ int main(){
         keys[vk]=SHORT(0x8000);now+=16;
         auto s=ed.tick(&host,false,c,now);keys[vk]=0;return s;
     };
-    REQUIRE(!tick().live);
+    REQUIRE(!tick().live&&c.widescreen);
+    keys[VK_SHIFT]=SHORT(0x8000);
+    tick('H');REQUIRE(!c.widescreen);
+    tick();tick('H');REQUIRE(c.widescreen);
+    keys[VK_SHIFT]=0;
     REQUIRE(tick(VK_F11).live&&created==1&&rendering&&changes>=1);
     REQUIRE(tick(VK_TAB).mode==Chase);
     REQUIRE(tick('K').marks.size()==1);

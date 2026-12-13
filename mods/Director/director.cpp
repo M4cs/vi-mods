@@ -191,6 +191,13 @@ struct Editor {
         U elapsed=last?std::min<U>(now-last,100):0;
         last=now;
         auto dt=float(elapsed)*.001f;
+        if(focus&&input.pressed('H')&&input.down(VK_SHIFT)){
+            std::lock_guard lock(c.guard);
+            c.widescreen=!c.widescreen.load();
+            c.display.reset();c.preview.reset();
+            c.notice=c.widescreen?"Clean widescreen export":"Full frame export";
+            c.until=now+1800;
+        }
         bool videoKey=input.pressed(VK_F12)&&!input.down(VK_MENU);
         if(focus&&videoKey&&input.down(VK_CONTROL)&&!c.review){
             c.toggle();c.tell(c.enabled?"Rolling capture on":"Rolling capture off");
@@ -256,7 +263,7 @@ struct Editor {
             auto& seq=rig.seq;
             if(!take.running){
                 if(input.tapped&XINPUT_GAMEPAD_RIGHT_THUMB)c.save(c.snapshot());
-                if(input.pressed('H',XINPUT_GAMEPAD_A))clean=!clean;
+                if(input.pressed('H',XINPUT_GAMEPAD_A)&&!input.down(VK_SHIFT))clean=!clean;
                 bool seekPad=input.pad.wButtons&XINPUT_GAMEPAD_LEFT_THUMB;
                 int horizontal=int(bool(input.tapped&XINPUT_GAMEPAD_DPAD_RIGHT))-int(bool(input.tapped&XINPUT_GAMEPAD_DPAD_LEFT));
                 int dir=input.pressed(VK_TAB)?1:seekPad?0:horizontal;
@@ -328,7 +335,7 @@ extern "C" __declspec(dllexport) bool DirectorFrameV1(const nav::Canvas* ctx)noe
             if(c.until>now)s.note=c.notice;
             if(!c.buffer.frames.empty())s.seconds=(c.buffer.frames.back()->time-c.buffer.frames.front()->time)*.001f;
         }
-        s.record=c.enabled&&!c.failed;s.exporting=c.saving;
+        s.widescreen=c.widescreen;s.record=c.enabled&&!c.failed;s.exporting=c.saving;
         draw(*ctx,s);
         return s.live||s.review;
     }catch(...){return false;}
@@ -344,7 +351,7 @@ extern "C" __declspec(dllexport) void DirectorVideoV1(ID3D12Device* dev,ID3D12Gr
             static std::shared_ptr<Bytes> last;
             std::shared_ptr<Bytes> rgba;
             float aspect=1;
-            {std::lock_guard lock(c.guard);rgba=c.preview;if(c.display)aspect=float(c.display->w)/c.display->h;}
+            {std::lock_guard lock(c.guard);rgba=c.preview;if(c.display)aspect=float(c.display->w)/gate(c.display->h,c.widescreen).height;}
             if(rgba&&show&&show(state,rgba==last?nullptr:rgba->data(),aspect))last=rgba;
         }else c.submit(dev,list,rt,f,value);
     }catch(...){recorder().failed=true;}

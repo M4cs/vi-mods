@@ -39,9 +39,17 @@ int wmain(int argc,wchar_t** argv){
         }
         auto img=codec.encode(640,360,pixels);
         REQUIRE(codec.decode(img,960,540,true)[0]>190);
+        REQUIRE(gate(1080,true).top==96&&gate(1080,true).height==768);
+        REQUIRE(gate(1080,false).height==1080);
+        for(UINT h=360;h<=2160;h+=2){
+            auto g=gate(h,true);
+            REQUIRE(!(g.height%2)&&g.top+g.height<=h*4/5);
+        }
+        auto cropped=codec.decode(img,640,gate(360,true).height,false,true);
+        REQUIRE(cropped.size()==640*256*4&&cropped[2]>190&&cropped[cropped.size()-4]>190);
         U frames=argc>2?900:60;
         for(U i=0;i<frames;i++)ring.push(std::make_shared<Frame>(Frame{i*1000/30,640,360,{},img}));
-        if(argc>1)movie(argv[1],ring.frames);
+        if(argc>1)movie(argv[1],ring.frames,true);
         std::cout<<"Director rolling clip, seek, discontinuity and JPEG checks passed\n";
     }catch(HRESULT hr){std::cerr<<"Media error "<<std::hex<<hr<<"\n";return 1;}
 }

@@ -1,11 +1,12 @@
 #pragma once
 #include "camera.h"
+#include "media.h"
 #include "navigation.h"
 #include <cstdio>
 #include <string>
 namespace director {
 struct Status {
-    bool live=false,review=false,clean=false,running=false,record=true,exporting=false,path=false;
+    bool widescreen=false,live=false,review=false,clean=false,running=false,record=true,exporting=false,path=false;
     int mode=0;
     float time=0,length=30,in=0,out=30,seconds=0,lens=50,roll=0;
     std::vector<float> marks;
@@ -22,6 +23,12 @@ inline void draw(const nav::Canvas& c,const Status& s,float sampleScale=0){
     auto label=[&](float x,float y,const char* msg,float sz,C col,float align=0,bool bold=false){
         c.label(p(x,y),msg,sz*f,col,align,bold);
     };
+    if(s.live&&s.widescreen){
+        auto g=gate(UINT(c.h),true);
+        c.box({0,0},{c.w,float(g.top)},0xff000000,0);
+        c.box({0,float(g.top+g.height)},{c.w,c.h},0xff000000,0);
+        if(s.clean)return;
+    }
     if(!s.note.empty()||s.exporting){
         float top=(s.live||s.review)&&!s.clean?-54.f:56.f;
         rect(-224,top,448,38,black,18);
@@ -62,6 +69,6 @@ inline void draw(const nav::Canvas& c,const Status& s,float sampleScale=0){
     rect(x(s.time)-4,45,8,6,coral,2);
     label(-478,99,s.running?"PAUSE":"PLAY",15,mint,0,true);
     label(-403,99,s.review?"Space     Arrows  Seek     I / O  Trim     R  Reset     F12  Export     F11  Exit":
-        "Space     Tab  Rig     [ ]  Seek     K  Key     Del  Remove     H  Hide     F12  Save     F11  Exit",17,paper);
+        "Space     Tab  Rig     [ ]  Seek     K  Key     Del  Remove     H  Hide    Shift H  Crop    F12  Save",17,paper);
 }
 }
