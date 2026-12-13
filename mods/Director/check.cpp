@@ -24,6 +24,22 @@ int wmain(int argc,wchar_t** argv){
         arc.go(2);auto mid=arc.sample();
         REQUIRE(std::abs(std::hypot(mid.p.x,mid.p.y)-6.3f)<.01f);
         REQUIRE(std::abs(wrap(aim(mid.p*-1).z-mid.r.z))<.01f);
+        Sequence orbit;
+        for(int i=0;i<=4;++i){
+            orbit.go(i*4.5f);
+            REQUIRE(orbit.add(preset(Orbit,(135-90*i)*pi/180)));
+        }
+        for(int frame=0;frame<=540;++frame){
+            orbit.go(float(frame)/30);
+            auto shot=orbit.sample();
+            float expected=(135-20*float(frame)/30)*pi/180;
+            REQUIRE(std::abs(wrap(shot.r.z-expected))<.00001f);
+            REQUIRE((shot.p-preset(Orbit,expected).p).norm()<.0001f);
+        }
+        Sequence dolly;
+        REQUIRE(dolly.add(Pose{{0,0,0},{},30}));
+        dolly.go(4);REQUIRE(dolly.add(Pose{{2,0,0},{},70}));
+        dolly.go(1);REQUIRE(dolly.sample().p.x==.5f&&dolly.sample().fov==40);
         Apartment init;
         Buffer ring;
         for(U t=0;t<=33000;t+=20)ring.push(std::make_shared<Frame>(Frame{t,640,360}));

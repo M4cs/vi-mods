@@ -82,17 +82,17 @@ struct Sequence {
         auto prev=next-1;
         if(next==keys.end())return prev->shot;
         float t=(cursor-prev->time)/(next->time-prev->time);
-        float ease=t*t*(3-2*t);
-        auto pose=mix(prev->shot,next->shot,ease);
+        // Preserve the timing between keys, including through the yaw seam.
+        auto pose=mix(prev->shot,next->shot,t);
         // For two inward-facing exterior shots, follow the arc around the
         // subject. A straight chord can cut directly through the cabin.
         auto& a=prev->shot;auto& b=next->shot;
         float ra=std::hypot(a.p.x,a.p.y),rb=std::hypot(b.p.x,b.p.y);
         float ya=std::atan2(a.p.x,-a.p.y),yb=std::atan2(b.p.x,-b.p.y);
         if(ra>2.4f&&rb>2.4f&&std::abs(wrap(a.r.z-ya))<.45f&&std::abs(wrap(b.r.z-yb))<.45f){
-            float yaw=ya+wrap(yb-ya)*ease;
-            pose.p=spin({0,-std::lerp(ra,rb,ease),pose.p.z},yaw);
-            pose.r.z=wrap(yaw+std::lerp(wrap(a.r.z-ya),wrap(b.r.z-yb),ease));
+            float yaw=ya+wrap(yb-ya)*t;
+            pose.p=spin({0,-std::lerp(ra,rb,t),pose.p.z},yaw);
+            pose.r.z=wrap(yaw+std::lerp(wrap(a.r.z-ya),wrap(b.r.z-yb),t));
         }
         return pose;
     }

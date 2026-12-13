@@ -1,4 +1,4 @@
-# Director 0.2 · live camera and instant clips
+# Director 0.2.1 · live camera and instant clips
 
 For offline story mode on Windows x64, Vodka and Scarlett 1.0.2.1. Close the game and put Director.dll and the included ViCore.dll together in the mods folder beside vodka.exe. Keep a single copy of ViCore 1.2. No other feature mod is required. Remove Director.dll with the game closed to uninstall.
 
@@ -52,11 +52,11 @@ For rollers, use **Shift + Space** to restart a saved path and arm a single auto
 
 The six rigs are Free camera, Chase, Roller, Orbit, Drone and Track subject. The last one holds a stationary camera aimed at the moving subject. Aim manually in Orbit or Track subject to detach. Free camera is limited to 95 metres from the subject. Camera collision is not implemented. Allow clearance near walls. F11 and Backspace return to normal play. The camera also releases on a subject change, lost focus, phone use or cutscene when the game thread updates.
 
-Keyframes store angles, lens and position relative to the current subject. Two or more keys enable playback. Keys ease into each pose. Exterior shots aimed at the subject use an arc to avoid crossing the cabin. A project holds up to 64 keys across 30 seconds. P replaces the local file `Director/Sequence.txt`, which loads automatically on the next camera session after launch.
+Keyframes store angles, lens and position relative to the current subject. Two or more keys enable playback. Playback uses linear timing between keys. Equal angles over equal intervals give a steady rotation. Add two identical poses at different times to hold a shot. Exterior shots aimed at the subject use an arc to avoid crossing the cabin. A project holds up to 64 keys across 30 seconds. P replaces the local file `Director/Sequence.txt`, which loads automatically on the next camera session after launch.
 
 ## Repeat a 360° orbit
 
-Director.zip includes `Director/Presets/Fitment360.txt`. Back up any current `Director/Sequence.txt` and copy the preset to that filename. The preset uses four 4.5-second arcs, a 32° field of view and a 6.8 m radius. Park on level ground with at least 7 m of clearance from the centre of the car in every direction.
+Director.zip includes `Director/Presets/Fitment360.txt`. Back up any current `Director/Sequence.txt` and copy the preset to that filename. The preset uses four 4.5-second arcs at 20° per second, a 32° field of view and a 6.8 m radius. Park on level ground with at least 7 m of clearance from the centre of the car in every direction.
 
 Press **F11**, **Shift + P**, then **Shift + Space**. Keep the game focused and wait for the saved confirmation. Press **F11** to return to gameplay. Use the same preset on another vehicle to match angles across locations. The MP4 and its CSV share a filename under `Director/Clips`. The preset works without Fitment.
 
